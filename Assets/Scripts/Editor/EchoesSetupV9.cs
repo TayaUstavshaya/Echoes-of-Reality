@@ -108,21 +108,24 @@ namespace EchoesOfReality.EditorTools
             var panelRt = shopPanel.GetComponent<RectTransform>();
             if (panelRt != null)
             {
-                panelRt.sizeDelta = new Vector2(520f, 300f);
+                panelRt.sizeDelta = new Vector2(540f, 360f);
             }
 
-            TMP_Text waveTitle = CreateLabel(shopPanel, "ShopWaveTitle", new Vector2(0f, 92f), new Vector2(460f, 44f), 28f, TextAlignmentOptions.Center, new Color(0.2f, 0.95f, 1f));
+            TMP_Text waveTitle = CreateLabel(shopPanel, "ShopWaveTitle", new Vector2(0f, 128f), new Vector2(460f, 44f), 28f, TextAlignmentOptions.Center, new Color(0.2f, 0.95f, 1f));
             waveTitle.text = "WAVE 1 COMPLETE";
 
-            TMP_Text shardsLbl = CreateLabel(shopPanel, "ShopShardsText", new Vector2(0f, 42f), new Vector2(400f, 36f), 24f, TextAlignmentOptions.Center, Color.white);
+            TMP_Text shardsLbl = CreateLabel(shopPanel, "ShopShardsText", new Vector2(0f, 80f), new Vector2(400f, 36f), 24f, TextAlignmentOptions.Center, Color.white);
             shardsLbl.text = "Shards: 0";
 
-            Button nextBtn = CreateMenuButton(shopPanel, "NextWaveButton", "Next Wave / Resume", new Vector2(0f, -24f), new Vector2(320f, 52f), new Color(0.08f, 0.55f, 0.85f, 0.95f));
-            Button menuBtn = CreateMenuButton(shopPanel, "ShopReturnMenuButton", "Main Menu", new Vector2(0f, -90f), new Vector2(320f, 46f), new Color(0.22f, 0.28f, 0.36f, 0.95f));
+            Button buyGrenadeBtn = CreateMenuButton(shopPanel, "BuyGrenadeButton", "Buy Grenade (10 Shards) [1/5]", new Vector2(0f, 18f), new Vector2(390f, 50f), new Color(0.10f, 0.56f, 0.42f, 0.95f));
+            Button nextBtn = CreateMenuButton(shopPanel, "NextWaveButton", "Next Wave / Resume", new Vector2(0f, -48f), new Vector2(390f, 52f), new Color(0.08f, 0.55f, 0.85f, 0.95f));
+            Button menuBtn = CreateMenuButton(shopPanel, "ShopReturnMenuButton", "Main Menu", new Vector2(0f, -112f), new Vector2(390f, 44f), new Color(0.22f, 0.28f, 0.36f, 0.95f));
 
             var uso = new SerializedObject(uiMgr);
             uso.FindProperty("shopWaveTitleText").objectReferenceValue = waveTitle;
             uso.FindProperty("shopShardsText").objectReferenceValue = shardsLbl;
+            uso.FindProperty("buyGrenadeButton").objectReferenceValue = buyGrenadeBtn;
+            uso.FindProperty("buyGrenadeLabel").objectReferenceValue = buyGrenadeBtn.GetComponentInChildren<TMP_Text>();
             uso.FindProperty("nextWaveButton").objectReferenceValue = nextBtn;
             uso.FindProperty("shopReturnMenuButton").objectReferenceValue = menuBtn;
             uso.ApplyModifiedPropertiesWithoutUndo();
@@ -252,12 +255,12 @@ namespace EchoesOfReality.EditorTools
             aso.FindProperty("standContentRoot").objectReferenceValue = standContent;
             aso.ApplyModifiedPropertiesWithoutUndo();
 
-            // Right Wing (-X = player's RIGHT): 4 Weapon Pedestals along spacious R=1.85m semi-circle
+            // Right Wing (-X = player's RIGHT): 4 Weapon Pedestals along forward-facing 26-68 deg arc
             BuildPedestalSlot(
                 standContent.transform,
                 "Pedestal_RapidRepeater",
-                new Vector3(-0.98f, 0f, 0.13f),
-                Quaternion.Euler(0f, -32f, 0f),
+                new Vector3(-0.811f, 0f, 0.037f),
+                Quaternion.Euler(0f, -26f, 0f),
                 WeaponType.RapidRepeater,
                 "Assets/Models/RapidBlaster.fbx",
                 pedestalModel,
@@ -273,8 +276,8 @@ namespace EchoesOfReality.EditorTools
             BuildPedestalSlot(
                 standContent.transform,
                 "Pedestal_HeavyRailBlaster",
-                new Vector3(-1.37f, 0f, 0.46f),
-                Quaternion.Euler(0f, -48f, 0f),
+                new Vector3(-1.189f, 0f, 0.283f),
+                Quaternion.Euler(0f, -40f, 0f),
                 WeaponType.HeavyRailBlaster,
                 "Assets/Models/RailBlaster.fbx",
                 pedestalModel,
@@ -290,8 +293,8 @@ namespace EchoesOfReality.EditorTools
             BuildPedestalSlot(
                 standContent.transform,
                 "Pedestal_PlasmaShotgun",
-                new Vector3(-1.66f, 0f, 0.89f),
-                Quaternion.Euler(0f, -64f, 0f),
+                new Vector3(-1.497f, 0f, 0.613f),
+                Quaternion.Euler(0f, -54f, 0f),
                 WeaponType.PlasmaShotgun,
                 "Assets/Models/RapidBlaster.fbx",
                 pedestalModel,
@@ -307,8 +310,8 @@ namespace EchoesOfReality.EditorTools
             BuildPedestalSlot(
                 standContent.transform,
                 "Pedestal_StasisBeam",
-                new Vector3(-1.82f, 0f, 1.38f),
-                Quaternion.Euler(0f, -80f, 0f),
+                new Vector3(-1.715f, 0f, 1.007f),
+                Quaternion.Euler(0f, -68f, 0f),
                 WeaponType.StasisBeam,
                 "Assets/Models/RailBlaster.fbx",
                 pedestalModel,
@@ -492,11 +495,11 @@ namespace EchoesOfReality.EditorTools
             termGo.transform.localPosition = Vector3.zero;
             termGo.transform.localRotation = Quaternion.identity;
 
-            // Compact Reactor Stand nestled cleanly inside the left upgrade arc (60cm clear of pedestals/menu)
+            // Compact Reactor Stand nestled cleanly inside the left upgrade arc
             var reactorStand = new GameObject("UpgradeReactorStand");
             reactorStand.transform.SetParent(termGo.transform, false);
-            reactorStand.transform.localPosition = new Vector3(1.04f, 0f, 1.00f);
-            reactorStand.transform.localRotation = Quaternion.Euler(0f, 56f, 0f);
+            reactorStand.transform.localPosition = new Vector3(0.935f, 0f, 0.797f);
+            reactorStand.transform.localRotation = Quaternion.Euler(0f, 46f, 0f);
 
             var pillarGo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             pillarGo.name = "TerminalPillar";
@@ -573,11 +576,11 @@ namespace EchoesOfReality.EditorTools
             Material matHealth = EnsureUrpMaterial("Assets/Materials/CrystalMat_MaxHealth.mat", cHealth, 0.15f, 0.85f, true, cHealth * 2.0f);
             Material matHeat = EnsureUrpMaterial("Assets/Materials/CrystalMat_HeatCapacity.mat", cHeat, 0.15f, 0.85f, true, cHeat * 2.0f);
 
-            BuildUpgradePedestal(termGo.transform, "Pedestal_Upgrade_Damage", new Vector3(0.925f, 0f, 0.10f), Quaternion.Euler(0f, 30f, 0f), UpgradeType.Damage, cDamage, pedestalPrefab, metalMat, crystalMeshAsset, matDamage, bowlGo.transform, reactor, gameLoop);
-            BuildUpgradePedestal(termGo.transform, "Pedestal_Upgrade_Cooldown", new Vector3(1.26f, 0f, 0.35f), Quaternion.Euler(0f, 43f, 0f), UpgradeType.Cooldown, cCooldown, pedestalPrefab, metalMat, crystalMeshAsset, matCooldown, bowlGo.transform, reactor, gameLoop);
-            BuildUpgradePedestal(termGo.transform, "Pedestal_Upgrade_ScanRadius", new Vector3(1.53f, 0f, 0.67f), Quaternion.Euler(0f, 56f, 0f), UpgradeType.ScanRadius, cScan, pedestalPrefab, metalMat, crystalMeshAsset, matScan, bowlGo.transform, reactor, gameLoop);
-            BuildUpgradePedestal(termGo.transform, "Pedestal_Upgrade_MaxHealth", new Vector3(1.73f, 0f, 1.04f), Quaternion.Euler(0f, 69f, 0f), UpgradeType.MaxHealth, cHealth, pedestalPrefab, metalMat, crystalMeshAsset, matHealth, bowlGo.transform, reactor, gameLoop);
-            BuildUpgradePedestal(termGo.transform, "Pedestal_Upgrade_HeatCapacity", new Vector3(1.83f, 0f, 1.44f), Quaternion.Euler(0f, 82f, 0f), UpgradeType.HeatCapacity, cHeat, pedestalPrefab, metalMat, crystalMeshAsset, matHeat, bowlGo.transform, reactor, gameLoop);
+            BuildUpgradePedestal(termGo.transform, "Pedestal_Upgrade_Damage", new Vector3(0.752f, 0f, 0.010f), Quaternion.Euler(0f, 24f, 0f), UpgradeType.Damage, cDamage, pedestalPrefab, metalMat, crystalMeshAsset, matDamage, bowlGo.transform, reactor, gameLoop);
+            BuildUpgradePedestal(termGo.transform, "Pedestal_Upgrade_Cooldown", new Vector3(1.061f, 0f, 0.185f), Quaternion.Euler(0f, 35f, 0f), UpgradeType.Cooldown, cCooldown, pedestalPrefab, metalMat, crystalMeshAsset, matCooldown, bowlGo.transform, reactor, gameLoop);
+            BuildUpgradePedestal(termGo.transform, "Pedestal_Upgrade_ScanRadius", new Vector3(1.331f, 0f, 0.415f), Quaternion.Euler(0f, 46f, 0f), UpgradeType.ScanRadius, cScan, pedestalPrefab, metalMat, crystalMeshAsset, matScan, bowlGo.transform, reactor, gameLoop);
+            BuildUpgradePedestal(termGo.transform, "Pedestal_Upgrade_MaxHealth", new Vector3(1.552f, 0f, 0.692f), Quaternion.Euler(0f, 57f, 0f), UpgradeType.MaxHealth, cHealth, pedestalPrefab, metalMat, crystalMeshAsset, matHealth, bowlGo.transform, reactor, gameLoop);
+            BuildUpgradePedestal(termGo.transform, "Pedestal_Upgrade_HeatCapacity", new Vector3(1.715f, 0f, 1.007f), Quaternion.Euler(0f, 68f, 0f), UpgradeType.HeatCapacity, cHeat, pedestalPrefab, metalMat, crystalMeshAsset, matHeat, bowlGo.transform, reactor, gameLoop);
         }
 
         private static void BuildUpgradePedestal(

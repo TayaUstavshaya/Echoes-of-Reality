@@ -55,7 +55,9 @@ namespace EchoesOfReality.UI
         {
             if (gameLoopController != null)
             {
+                gameLoopController.OnStateChanged += HandleStateChanged;
                 gameLoopController.OnPlayerHealthChanged += HandleHealthChanged;
+                gameLoopController.OnMedkitsChanged += HandleMedkitsChanged;
                 gameLoopController.OnTimerChanged += HandleTimerChanged;
                 gameLoopController.OnWaveChanged += HandleWaveChanged;
                 gameLoopController.OnShardsChanged += HandleShardsChanged;
@@ -88,7 +90,9 @@ namespace EchoesOfReality.UI
         {
             if (gameLoopController != null)
             {
+                gameLoopController.OnStateChanged -= HandleStateChanged;
                 gameLoopController.OnPlayerHealthChanged -= HandleHealthChanged;
+                gameLoopController.OnMedkitsChanged -= HandleMedkitsChanged;
                 gameLoopController.OnTimerChanged -= HandleTimerChanged;
                 gameLoopController.OnWaveChanged -= HandleWaveChanged;
                 gameLoopController.OnShardsChanged -= HandleShardsChanged;
@@ -112,6 +116,23 @@ namespace EchoesOfReality.UI
             if (handheldScanner != null) handheldScanner.CooldownStateChanged -= HandleHandheldReady;
         }
 
+        private void HandleStateChanged(GameState state)
+        {
+            if (state == GameState.MainMenu || state == GameState.RoundEnd)
+            {
+                if (_arrowRoutine != null)
+                {
+                    StopCoroutine(_arrowRoutine);
+                    _arrowRoutine = null;
+                }
+
+                if (damageArrowRect != null)
+                {
+                    damageArrowRect.gameObject.SetActive(false);
+                }
+            }
+        }
+
         private void HandleHealthChanged(float current, float max)
         {
             float ratio = max > 0f ? Mathf.Clamp01(current / max) : 0f;
@@ -123,7 +144,16 @@ namespace EchoesOfReality.UI
 
             if (hpText != null)
             {
-                hpText.SetText("HP {0}/{1}", Mathf.CeilToInt(current), Mathf.CeilToInt(max));
+                int medkits = gameLoopController != null ? gameLoopController.MedkitCount : 0;
+                hpText.SetText("HP {0}/{1}  MED {2}", Mathf.CeilToInt(current), Mathf.CeilToInt(max), medkits);
+            }
+        }
+
+        private void HandleMedkitsChanged(int _)
+        {
+            if (gameLoopController != null)
+            {
+                HandleHealthChanged(gameLoopController.CurrentPlayerHP, gameLoopController.MaxPlayerHP);
             }
         }
 

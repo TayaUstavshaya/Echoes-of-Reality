@@ -21,6 +21,7 @@ namespace EchoesOfReality.Gameplay
         [SerializeField] private GameLoopController gameLoopController;
         [SerializeField] private Material orbMaterial;
 
+        private readonly System.Collections.Generic.List<PowerUpOrb> _activeOrbs = new System.Collections.Generic.List<PowerUpOrb>(8);
         private ObjectPool<PowerUpOrb> _pool;
         private int _anomalyLayer;
 
@@ -60,7 +61,24 @@ namespace EchoesOfReality.Gameplay
             Vector3 spawnPos = ClampToSafeRadius(deathPosition);
             PowerUpType randomType = (PowerUpType)UnityEngine.Random.Range(0, 3);
             PowerUpOrb orb = _pool.Get();
+            _activeOrbs.Add(orb);
             orb.Initialize(spawnPos, randomType, pickupClip, HandleOrbPickedUp, ReleaseOrb);
+        }
+
+        /// <summary>
+        /// Releases all currently active power-up orbs back to the object pool.
+        /// </summary>
+        public void DespawnAllActive()
+        {
+            for (int i = _activeOrbs.Count - 1; i >= 0; i--)
+            {
+                PowerUpOrb orb = _activeOrbs[i];
+                if (orb != null && orb.gameObject.activeSelf)
+                {
+                    _pool.Release(orb);
+                }
+            }
+            _activeOrbs.Clear();
         }
 
         private Vector3 ClampToSafeRadius(Vector3 sourcePos)
@@ -111,13 +129,21 @@ namespace EchoesOfReality.Gameplay
                     gameLoopController.GrantShield();
                     break;
                 case PowerUpType.Repair:
-                    gameLoopController.RepairPlayer(25f);
+                    if (gameLoopController.CurrentPlayerHP >= gameLoopController.MaxPlayerHP - 0.5f)
+                    {
+                        gameLoopController.GrantMedkit();
+                    }
+                    else
+                    {
+                        gameLoopController.RepairPlayer(25f);
+                    }
                     break;
             }
         }
 
         private void ReleaseOrb(PowerUpOrb orb)
         {
+            _activeOrbs.Remove(orb);
             if (orb != null && orb.gameObject.activeSelf)
             {
                 _pool.Release(orb);

@@ -17,7 +17,10 @@ namespace EchoesOfReality.Core
 
         [Header("Scene References")]
         [SerializeField] private AnomalyPoolSpawner anomalySpawner;
+        [SerializeField] private PowerUpPoolSpawner powerUpSpawner;
         [SerializeField] private WeaponRackController weaponRack;
+        [SerializeField] private WeaponArsenalAnchor arsenalAnchor;
+        [SerializeField] private MRSessionAnchorController anchorController;
         [SerializeField] private EcholocationScanner echolocationScanner;
         [SerializeField] private InputActionReference pauseGameAction;
 
@@ -29,6 +32,8 @@ namespace EchoesOfReality.Core
         [SerializeField] private AudioClip playerHitSfx;
         [SerializeField] private AudioClip roundEndSfx;
 
+        private const float ShopPurchaseGraceSeconds = 1.0f;
+
         private DataPersistenceService _persistenceService;
         private GameSessionLogic _session;
         private PlayerStats _playerStats;
@@ -39,7 +44,10 @@ namespace EchoesOfReality.Core
         private InputAction _cycleWeaponFallbackAction;
         private float _campaignElapsedSeconds;
         private float _lastClearTimeSeconds;
+        private float _shopPhaseEnteredTime = -10f;
         private bool _isNewBestTime;
+
+        private bool IsInShopPurchaseGrace => Time.unscaledTime - _shopPhaseEnteredTime < ShopPurchaseGraceSeconds;
 
         public DataPersistenceService PersistenceService =>
             _persistenceService ?? (_persistenceService = new DataPersistenceService(Application.persistentDataPath));
@@ -61,6 +69,13 @@ namespace EchoesOfReality.Core
         public int Score => _session != null ? _session.Score : 0;
         public int EnergyShards => _session != null ? _session.EnergyShards : 0;
         public int CurrentWave => _session != null ? _session.CurrentWave : 1;
+        public int GrenadeCount => _session != null ? _session.GrenadeCount : GameSessionLogic.DefaultStartingGrenades;
+        public int GrenadeCost => GameSessionLogic.GrenadeShardCost;
+        public int MaxGrenades => GameSessionLogic.MaxGrenades;
+        public int MedkitCount => _session != null ? _session.MedkitCount : GameSessionLogic.DefaultStartingMedkits;
+        public int MedkitCost => GameSessionLogic.MedkitShardCost;
+        public int MaxMedkits => GameSessionLogic.MaxMedkits;
+        public float MedkitHealAmount => GameSessionLogic.MedkitHealAmount;
         public WeaponType EquippedWeapon => _session != null ? _session.EquippedWeapon : WeaponType.PulsePistol;
         public PlayerStats Stats => _playerStats;
         public WaveProgressionCalculator Progression => progression;
@@ -75,6 +90,8 @@ namespace EchoesOfReality.Core
         public event Action<int> OnScoreChanged;
         public event Action<int> OnShardsChanged;
         public event Action<int> OnWaveChanged;
+        public event Action<int> OnGrenadesChanged;
+        public event Action<int> OnMedkitsChanged;
         public event Action OnUpgradesChanged;
         public event Action OnWeaponsChanged;
         public event Action<PlayerStats> OnStatsUpdated;
@@ -83,6 +100,9 @@ namespace EchoesOfReality.Core
         {
             _oneSecondWait = new WaitForSeconds(1f);
             _comboTimeoutWait = new WaitForSeconds(4f);
+            if (powerUpSpawner == null) powerUpSpawner = FindObjectOfType<PowerUpPoolSpawner>(true);
+            if (arsenalAnchor == null) arsenalAnchor = FindObjectOfType<WeaponArsenalAnchor>(true);
+            if (anchorController == null) anchorController = FindObjectOfType<MRSessionAnchorController>(true);
             _persistenceService = new DataPersistenceService(Application.persistentDataPath);
             _playerStats = _persistenceService.LoadStats();
             _session = new GameSessionLogic(progression);
@@ -96,6 +116,8 @@ namespace EchoesOfReality.Core
             _session.ScoreChanged += HandleScoreChanged;
             _session.ShardsChanged += HandleShardsChanged;
             _session.WaveChanged += HandleWaveChanged;
+            _session.GrenadesChanged += HandleGrenadesChanged;
+            _session.MedkitsChanged += HandleMedkitsChanged;
             _session.UpgradesChanged += HandleUpgradesChanged;
             _session.WeaponsChanged += HandleWeaponsChanged;
 
@@ -175,6 +197,8 @@ namespace EchoesOfReality.Core
                 _session.ScoreChanged -= HandleScoreChanged;
                 _session.ShardsChanged -= HandleShardsChanged;
                 _session.WaveChanged -= HandleWaveChanged;
+                _session.GrenadesChanged -= HandleGrenadesChanged;
+                _session.MedkitsChanged -= HandleMedkitsChanged;
                 _session.UpgradesChanged -= HandleUpgradesChanged;
                 _session.WeaponsChanged -= HandleWeaponsChanged;
             }
@@ -191,6 +215,8 @@ namespace EchoesOfReality.Core
             }
             OnStatsUpdated?.Invoke(_playerStats);
             OnPlayerHealthChanged?.Invoke(CurrentPlayerHP, MaxPlayerHP);
+            OnGrenadesChanged?.Invoke(GrenadeCount);
+            OnMedkitsChanged?.Invoke(MedkitCount);
             OnStateChanged?.Invoke(_session.CurrentState);
         }
 
@@ -215,10 +241,14 @@ namespace EchoesOfReality.Core
             _lastClearTimeSeconds = 0f;
             _isNewBestTime = false;
 
+            StopComboTimeoutCoroutine();
             if (anomalySpawner != null)
             {
                 anomalySpawner.DespawnAllActive();
             }
+            powerUpSpawner?.DespawnAllActive();
+            arsenalAnchor?.ResetStandForNewSession();
+            weaponRack?.ResetEquipmentForNewRound();
 
             _session.StartRound(roundDurationSeconds);
             StartTimerCoroutine();
@@ -235,10 +265,14 @@ namespace EchoesOfReality.Core
             _lastClearTimeSeconds = 0f;
             _isNewBestTime = false;
 
+            StopComboTimeoutCoroutine();
             if (anomalySpawner != null)
             {
                 anomalySpawner.DespawnAllActive();
             }
+            powerUpSpawner?.DespawnAllActive();
+            arsenalAnchor?.ResetStandForNewSession();
+            weaponRack?.ResetEquipmentForNewRound();
 
             _session.StartCampaignLevel(levelIndex, roundDurationSeconds);
             StartTimerCoroutine();
@@ -322,6 +356,7 @@ namespace EchoesOfReality.Core
 
         public bool BuyUpgrade(UpgradeType type)
         {
+            if (IsInShopPurchaseGrace) return false;
             bool bought = _session.BuyUpgrade(type);
             if (bought) PlayUiSfx(clickSfx);
             return bought;
@@ -332,6 +367,11 @@ namespace EchoesOfReality.Core
         /// </summary>
         public bool BuyOrEquipWeapon(WeaponType type)
         {
+            if (!IsWeaponUnlocked(type) && IsInShopPurchaseGrace)
+            {
+                return false;
+            }
+
             bool success = _session.BuyOrEquipWeapon(type);
             if (success)
             {
@@ -343,6 +383,64 @@ namespace EchoesOfReality.Core
 
         public bool IsWeaponUnlocked(WeaponType type) => _session != null && _session.IsWeaponUnlocked(type);
 
+        /// <summary>
+        /// Returns whether the player can currently buy a single impulse grenade in the shop.
+        /// </summary>
+        public bool CanBuyGrenade() => _session != null && _session.CanBuyGrenade();
+
+        /// <summary>
+        /// Purchases a single impulse grenade if in the shop phase and shards suffice.
+        /// </summary>
+        public bool BuyGrenade()
+        {
+            if (_session == null || IsInShopPurchaseGrace) return false;
+            bool bought = _session.BuyGrenade();
+            if (bought) PlayUiSfx(clickSfx);
+            return bought;
+        }
+
+        /// <summary>
+        /// Consumes one impulse grenade from player stock.
+        /// </summary>
+        public bool ConsumeGrenade() => _session != null && _session.ConsumeGrenade();
+
+        /// <summary>
+        /// Returns whether the player can currently buy a medkit in the shop.
+        /// </summary>
+        public bool CanBuyMedkit() => _session != null && _session.CanBuyMedkit();
+
+        /// <summary>
+        /// Purchases a single medkit if in the shop phase and shards suffice.
+        /// </summary>
+        public bool BuyMedkit()
+        {
+            if (_session == null || IsInShopPurchaseGrace) return false;
+            bool bought = _session.BuyMedkit();
+            if (bought) PlayUiSfx(clickSfx);
+            return bought;
+        }
+
+        /// <summary>
+        /// Returns whether a medkit can currently be consumed to heal missing HP.
+        /// </summary>
+        public bool CanUseMedkit() => _session != null && _session.CanUseMedkit();
+
+        /// <summary>
+        /// Consumes one medkit from stock and heals player HP.
+        /// </summary>
+        public bool UseMedkit()
+        {
+            if (_session == null) return false;
+            bool used = _session.ConsumeMedkit();
+            if (used) PlayUiSfx(waveClearSfx != null ? waveClearSfx : clickSfx);
+            return used;
+        }
+
+        /// <summary>
+        /// Grants one free medkit into player stock if below capacity.
+        /// </summary>
+        public bool GrantMedkit() => _session != null && _session.GrantMedkit();
+
         public void NextWave()
         {
             PlayUiSfx(clickSfx);
@@ -353,16 +451,46 @@ namespace EchoesOfReality.Core
             }
         }
 
+        /// <summary>
+        /// Resets the run, equipment, spatial UI, and weapon rack back to the initial Main Menu state.
+        /// </summary>
         public void ReturnToMenu()
         {
             PlayUiSfx(clickSfx);
             StopTimerCoroutine();
+            StopComboTimeoutCoroutine();
             if (anomalySpawner != null)
             {
                 anomalySpawner.DespawnAllActive();
             }
+            powerUpSpawner?.DespawnAllActive();
 
-            _session.ReturnToMenu();
+            _campaignElapsedSeconds = 0f;
+            _lastClearTimeSeconds = 0f;
+            _isNewBestTime = false;
+
+            _session.ReturnToMenu(roundDurationSeconds);
+            SyncWeaponRack();
+            SyncEquipmentStats();
+            arsenalAnchor?.ResetStandForNewSession();
+            anchorController?.ResetSpatialUIToDefaultPose();
+            weaponRack?.ResetRackToStartingState(
+                Camera.main != null ? Camera.main.transform : null,
+                anchorController != null ? anchorController.FloorY : 0f);
+        }
+
+        /// <summary>
+        /// Recenters SpatialUIRoot, WeaponArsenalStand, and WeaponRackRoot in front of the player
+        /// without resetting active wave progress or score.
+        /// </summary>
+        public void RecenterWorkspace()
+        {
+            PlayUiSfx(clickSfx);
+            anchorController?.ResetSpatialUIToDefaultPose();
+            arsenalAnchor?.ResetStandForNewSession();
+            weaponRack?.ResetRackToStartingState(
+                Camera.main != null ? Camera.main.transform : null,
+                anchorController != null ? anchorController.FloorY : 0f);
         }
 
         public void TogglePause()
@@ -460,18 +588,25 @@ namespace EchoesOfReality.Core
 
         private void HandleStateChanged(GameState state)
         {
-            if (state == GameState.RoundEnd)
+            if (state == GameState.ShopPhase)
+            {
+                _shopPhaseEnteredTime = Time.unscaledTime;
+            }
+            else if (state == GameState.RoundEnd)
             {
                 StopTimerCoroutine();
+                StopComboTimeoutCoroutine();
                 if (anomalySpawner != null)
                 {
                     anomalySpawner.DespawnAllActive();
                 }
+                powerUpSpawner?.DespawnAllActive();
 
                 PlayUiSfx(roundEndSfx);
                 RecordRoundStats();
             }
 
+            SyncWeaponRack();
             UpdateCombatStates();
             OnStateChanged?.Invoke(state);
         }
@@ -482,9 +617,13 @@ namespace EchoesOfReality.Core
             OnPauseChanged?.Invoke(paused);
         }
 
+        /// <summary>Gets whether wave combat is currently paused or outside the active wave.</summary>
+        public static bool IsCombatPaused { get; private set; }
+
         private void UpdateCombatStates()
         {
             bool waveCombat = _session.CurrentState == GameState.ActiveWave && !_session.IsPaused;
+            IsCombatPaused = !waveCombat;
             if (echolocationScanner != null)
             {
                 echolocationScanner.SetCombatActive(waveCombat);
@@ -502,6 +641,8 @@ namespace EchoesOfReality.Core
         private void HandleScoreChanged(int score) => OnScoreChanged?.Invoke(score);
         private void HandleShardsChanged(int shards) => OnShardsChanged?.Invoke(shards);
         private void HandleWaveChanged(int wave) => OnWaveChanged?.Invoke(wave);
+        private void HandleGrenadesChanged(int count) => OnGrenadesChanged?.Invoke(count);
+        private void HandleMedkitsChanged(int count) => OnMedkitsChanged?.Invoke(count);
 
         private void HandleUpgradesChanged()
         {
@@ -527,6 +668,8 @@ namespace EchoesOfReality.Core
                 _session.IsWeaponUnlocked(WeaponType.PulsePistol),
                 _session.IsWeaponUnlocked(WeaponType.RapidRepeater),
                 _session.IsWeaponUnlocked(WeaponType.HeavyRailBlaster),
+                _session.IsWeaponUnlocked(WeaponType.PlasmaShotgun),
+                _session.IsWeaponUnlocked(WeaponType.StasisBeam),
                 _session.EquippedWeapon
             );
         }

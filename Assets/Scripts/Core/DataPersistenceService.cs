@@ -68,7 +68,7 @@ namespace EchoesOfReality.Core
             return new ArsenalStandPose
             {
                 hasPose = true,
-                layoutVersion = 3,
+                layoutVersion = 4,
                 posX = pose.position.x,
                 posY = pose.position.y,
                 posZ = pose.position.z,

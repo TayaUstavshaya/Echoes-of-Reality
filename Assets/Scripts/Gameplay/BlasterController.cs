@@ -28,6 +28,7 @@ namespace EchoesOfReality.Gameplay
         [SerializeField] private float fireCooldown = 0.24f;
         [SerializeField] private float maxRange = 22f;
         [SerializeField] private LayerMask anomalyLayerMask;
+        [SerializeField] private LayerMask roomSurfaceLayerMask;
 
         [Header("Overheat")]
         [SerializeField] private float heatCapacity = 100f;
@@ -71,6 +72,9 @@ namespace EchoesOfReality.Gameplay
         private bool _isCoolingDownFire;
         private int _lastFiredFrame = -1;
 
+        private Vector3 _prevHeldPosition;
+        private Vector3 _smoothedThrowVelocity;
+
         private WaitForSeconds _beamFlashWait;
         private WaitForSeconds _stepTickWait;
         private WaitForSeconds _returnRackWait;
@@ -84,9 +88,15 @@ namespace EchoesOfReality.Gameplay
         private float _damageMultiplier = 1f;
         private float _cooldownMultiplier = 1f;
         private bool _infiniteCoolingActive;
+        private WeaponType _initialWeaponType;
+        private bool _suppressDetachPhysics;
+        private bool _isHandSummoned;
+        private float _nextOverheatClipTime;
 
         public WeaponType WeaponType => weaponType;
         public bool IsHeld => _isHeld;
+        public bool IsHandSummoned => _isHandSummoned;
+        public bool IsOverheated => _isOverheated;
 
         public event System.Action ShotHitTarget;
         public event System.Action ShotMissedTarget;
@@ -104,6 +114,7 @@ namespace EchoesOfReality.Gameplay
                 _grabInteractable.retainTransformParent = false;
             }
             _rigidbody = GetComponent<Rigidbody>();
+            _initialWeaponType = weaponType;
 
             ApplyCatalogDefaults();
 
@@ -118,6 +129,15 @@ namespace EchoesOfReality.Gameplay
                 if (layer >= 0)
                 {
                     anomalyLayerMask = 1 << layer;
+                }
+            }
+
+            if (roomSurfaceLayerMask.value == 0)
+            {
+                int roomLayer = LayerMask.NameToLayer("RoomSurface");
+                if (roomLayer >= 0)
+                {
+                    roomSurfaceLayerMask = 1 << roomLayer;
                 }
             }
 
@@ -177,6 +197,7 @@ namespace EchoesOfReality.Gameplay
             _returnToRackCoroutine = null;
             _isCoolingDownFire = false;
             _isHeld = false;
+            _isHandSummoned = false;
             _holdingController = null;
 
             if (beamRenderer != null) beamRenderer.enabled = false;
@@ -189,6 +210,12 @@ namespace EchoesOfReality.Gameplay
             if (_isHeld)
             {
                 GrabAttachSnap.Apply(_rayAttach, _handAttach);
+                if (Time.deltaTime > 0.0001f)
+                {
+                    Vector3 instantVel = (transform.position - _prevHeldPosition) / Time.deltaTime;
+                    _smoothedThrowVelocity = Vector3.Lerp(_smoothedThrowVelocity, instantVel, 0.35f);
+                    _prevHeldPosition = transform.position;
+                }
             }
 
             if (!_isHeld || aimSightRenderer == null)
@@ -201,7 +228,7 @@ namespace EchoesOfReality.Gameplay
             Vector3 dir = origin.forward;
             Vector3 endPos = startPos + dir * maxRange;
 
-            if (Physics.Raycast(startPos, dir, out RaycastHit hit, maxRange, anomalyLayerMask, QueryTriggerInteraction.Collide))
+            if (Physics.Raycast(startPos, dir, out RaycastHit hit, maxRange, anomalyLayerMask | roomSurfaceLayerMask, QueryTriggerInteraction.Collide))
             {
                 endPos = hit.point;
             }
@@ -227,11 +254,147 @@ namespace EchoesOfReality.Gameplay
                     _rigidbody.angularVelocity = Vector3.zero;
                     _rigidbody.isKinematic = true;
                 }
+                _rigidbody.useGravity = false;
             }
 
             transform.SetParent(rackSlotTransform, false);
             transform.localPosition = Vector3.zero;
             transform.localRotation = Quaternion.identity;
+        }
+
+        /// <summary>
+        /// Force-releases the weapon if held, clears heat/cooldowns/tracers, restores its default mode,
+        /// and snaps it back to its weapon rack slot.
+        /// </summary>
+        public void ForceResetToRackSlot()
+        {
+            if (_grabInteractable != null && _grabInteractable.isSelected && _grabInteractable.interactionManager != null)
+            {
+                _suppressDetachPhysics = true;
+                try
+                {
+                    var selector = _grabInteractable.firstInteractorSelecting;
+                    if (selector != null)
+                    {
+                        _grabInteractable.interactionManager.SelectExit(selector, _grabInteractable);
+                    }
+                }
+                finally
+                {
+                    _suppressDetachPhysics = false;
+                }
+            }
+
+            StopAllCoroutines();
+            _beamCoroutine = null;
+            _fireCooldownCoroutine = null;
+            _heatCoolCoroutine = null;
+            _returnToRackCoroutine = null;
+            _coolingBuffCoroutine = null;
+
+            _isHeld = false;
+            _isHandSummoned = false;
+            _holdingController = null;
+            _rayAttach = null;
+            _handAttach = null;
+            _currentHeat = 0f;
+            _isOverheated = false;
+            _isCoolingDownFire = false;
+            _infiniteCoolingActive = false;
+            _damageMultiplier = 1f;
+            _cooldownMultiplier = 1f;
+
+            if (beamRenderer != null) beamRenderer.enabled = false;
+            if (aimSightRenderer != null) aimSightRenderer.enabled = false;
+            SetShotgunTracersEnabled(false);
+
+            if (_grabInteractable != null) _grabInteractable.enabled = true;
+
+            SetActiveWeaponMode(_initialWeaponType);
+            SnapToRackSlot();
+        }
+
+        /// <summary>
+        /// Summons and mounts this blaster directly onto a bare-hand mount transform.
+        /// </summary>
+        public void AttachToHandMount(Transform mount)
+        {
+            if (mount == null) return;
+
+            if (_grabInteractable != null && _grabInteractable.isSelected && _grabInteractable.interactionManager != null)
+            {
+                _suppressDetachPhysics = true;
+                try
+                {
+                    var selector = _grabInteractable.firstInteractorSelecting;
+                    if (selector != null)
+                    {
+                        _grabInteractable.interactionManager.SelectExit(selector, _grabInteractable);
+                    }
+                }
+                finally
+                {
+                    _suppressDetachPhysics = false;
+                }
+            }
+
+            if (_grabInteractable != null)
+            {
+                _grabInteractable.enabled = false;
+            }
+
+            if (_returnToRackCoroutine != null)
+            {
+                StopCoroutine(_returnToRackCoroutine);
+                _returnToRackCoroutine = null;
+            }
+
+            _isHandSummoned = true;
+            _isHeld = true;
+
+            if (_rigidbody != null)
+            {
+                if (!_rigidbody.isKinematic)
+                {
+                    _rigidbody.velocity = Vector3.zero;
+                    _rigidbody.angularVelocity = Vector3.zero;
+                    _rigidbody.isKinematic = true;
+                }
+                _rigidbody.useGravity = false;
+            }
+
+            transform.SetParent(mount, false);
+            transform.localPosition = Vector3.zero;
+            transform.localRotation = Quaternion.identity;
+
+            if (aimSightRenderer != null)
+            {
+                aimSightRenderer.enabled = true;
+            }
+
+            PlayClip(grabClip);
+        }
+
+        /// <summary>
+        /// Detaches this blaster from a bare-hand mount and returns it to its weapon rack slot.
+        /// </summary>
+        public void DetachFromHandMount()
+        {
+            if (!_isHandSummoned) return;
+            _isHandSummoned = false;
+            _isHeld = false;
+
+            if (aimSightRenderer != null)
+            {
+                aimSightRenderer.enabled = false;
+            }
+
+            if (_grabInteractable != null)
+            {
+                _grabInteractable.enabled = true;
+            }
+
+            SnapToRackSlot();
         }
 
         public void SetCombatActive(bool active)
@@ -301,7 +464,11 @@ namespace EchoesOfReality.Gameplay
 
             if (_isOverheated)
             {
-                PlayClip(overheatClip);
+                if (Time.time >= _nextOverheatClipTime)
+                {
+                    _nextOverheatClipTime = Time.time + 0.45f;
+                    PlayClip(overheatClip);
+                }
                 return;
             }
 
@@ -327,7 +494,8 @@ namespace EchoesOfReality.Gameplay
 
             Vector3 endPos = startPos + direction * maxRange;
             bool hitValid = false;
-            if (Physics.Raycast(startPos, direction, out RaycastHit hit, maxRange, anomalyLayerMask, QueryTriggerInteraction.Collide))
+            int rayMask = anomalyLayerMask | roomSurfaceLayerMask;
+            if (Physics.Raycast(startPos, direction, out RaycastHit hit, maxRange, rayMask, QueryTriggerInteraction.Collide))
             {
                 endPos = hit.point;
                 hitValid = ProcessHit(hit);
@@ -369,7 +537,7 @@ namespace EchoesOfReality.Gameplay
                 Vector3 dir = (forward + right * rand.x + up * rand.y).normalized;
                 Vector3 endPos = startPos + dir * maxRange;
 
-                if (Physics.Raycast(startPos, dir, out RaycastHit hit, maxRange, anomalyLayerMask, QueryTriggerInteraction.Collide))
+                if (Physics.Raycast(startPos, dir, out RaycastHit hit, maxRange, anomalyLayerMask | roomSurfaceLayerMask, QueryTriggerInteraction.Collide))
                 {
                     endPos = hit.point;
                     if (ProcessHit(hit, sendHaptic: false))
@@ -400,8 +568,24 @@ namespace EchoesOfReality.Gameplay
 
         private bool ProcessHit(RaycastHit hit, bool sendHaptic = true)
         {
+            if (((1 << hit.collider.gameObject.layer) & roomSurfaceLayerMask.value) != 0)
+            {
+                PlayClip(ricochetClip);
+                TriggerImpactVfx(ricochetVfx, hit.point, hit.normal);
+                if (sendHaptic) SendHaptic(0.2f, 0.05f);
+                return false;
+            }
+
             IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
             if (target == null) return false;
+
+            if (target is WaveBoss boss && boss.IsShielded)
+            {
+                target.TakeDamage(damage);
+                TriggerImpactVfx(ricochetVfx, hit.point, hit.normal);
+                if (sendHaptic) SendHaptic(0.2f, 0.05f);
+                return false;
+            }
 
             if (target.IsRevealed)
             {
@@ -480,6 +664,8 @@ namespace EchoesOfReality.Gameplay
         private void OnSelectEntered(SelectEnterEventArgs args)
         {
             _isHeld = true;
+            _prevHeldPosition = transform.position;
+            _smoothedThrowVelocity = Vector3.zero;
             if (_returnToRackCoroutine != null)
             {
                 StopCoroutine(_returnToRackCoroutine);
@@ -500,12 +686,18 @@ namespace EchoesOfReality.Gameplay
         private void OnSelectExited(SelectExitEventArgs args)
         {
             _isHeld = false;
+            _isHandSummoned = false;
             _holdingController = null;
             _rayAttach = null;
             _handAttach = null;
             if (aimSightRenderer != null)
             {
                 aimSightRenderer.enabled = false;
+            }
+
+            if (_suppressDetachPhysics)
+            {
+                return;
             }
 
             PlayClip(dropClip);
@@ -529,6 +721,7 @@ namespace EchoesOfReality.Gameplay
             {
                 _rigidbody.isKinematic = false;
                 _rigidbody.useGravity = true;
+                _rigidbody.velocity = Vector3.ClampMagnitude(_smoothedThrowVelocity * 1.25f, 12f);
                 _rigidbody.WakeUp();
             }
         }
@@ -537,10 +730,15 @@ namespace EchoesOfReality.Gameplay
 
         private void OnFireActionPerformed(InputAction.CallbackContext ctx)
         {
-            if (_isHeld)
+            if (!_isHeld) return;
+
+            if (ctx.control != null && ctx.control.device is UnityEngine.InputSystem.XR.XRController)
             {
-                FireRaycast();
+                // XR controllers fire via XRGrabInteractable.activated strictly for the holding hand.
+                return;
             }
+
+            FireRaycast();
         }
 
         private IEnumerator ReturnToRackRoutine()
@@ -660,6 +858,7 @@ namespace EchoesOfReality.Gameplay
             var go = new GameObject(goName);
             go.transform.SetParent(transform, false);
             var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
             main.playOnAwake = false;
             main.loop = false;

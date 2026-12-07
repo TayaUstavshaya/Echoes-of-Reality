@@ -26,6 +26,7 @@ namespace EchoesOfReality.Gameplay
 
         private DataPersistenceService _persistenceService;
         private ARAnchor _currentAnchor;
+        private bool _userMoved;
 
         private void Awake()
         {
@@ -93,6 +94,11 @@ namespace EchoesOfReality.Gameplay
             {
                 standContentRoot.SetActive(state == GameState.ShopPhase);
             }
+
+            if (state == GameState.ShopPhase && !_userMoved && isActiveAndEnabled)
+            {
+                _ = PlaceInFrontOfPlayerAsync();
+            }
         }
 
         private async void Start()
@@ -102,10 +108,10 @@ namespace EchoesOfReality.Gameplay
         }
 
         /// <summary>
-        /// Anchors the stand at its current world pose via <see cref="ARAnchorManager.TryAddAnchorAsync"/>
-        /// and saves the pose to JSON.
+        /// Anchors the stand at its current world pose via <see cref="ARAnchorManager"/>
+        /// and optionally saves the pose to JSON.
         /// </summary>
-        public async Task AnchorAtCurrentPoseAsync()
+        public async Task AnchorAtCurrentPoseAsync(bool savePose = true)
         {
             Pose currentPose = new Pose(transform.position, transform.rotation);
             string guidStr = string.Empty;
@@ -129,7 +135,7 @@ namespace EchoesOfReality.Gameplay
                 }
             }
 
-            if (_persistenceService != null)
+            if (savePose && _persistenceService != null)
             {
                 ArsenalStandPose saved = ArsenalStandPose.FromUnityPose(currentPose, guidStr);
                 await _persistenceService.SaveArsenalStandPoseAsync(saved);
@@ -141,18 +147,49 @@ namespace EchoesOfReality.Gameplay
             if (_persistenceService != null)
             {
                 ArsenalStandPose saved = await _persistenceService.LoadArsenalStandPoseAsync();
-                if (saved.hasPose && saved.layoutVersion >= 3)
+                if (saved.hasPose && saved.layoutVersion >= 4 && IsPoseSane(saved.ToUnityPose()))
                 {
                     Pose pose = saved.ToUnityPose();
                     transform.SetPositionAndRotation(pose.position, pose.rotation);
-                    await AnchorAtCurrentPoseAsync();
+                    _userMoved = true;
+                    await AnchorAtCurrentPoseAsync(savePose: false);
                     return;
                 }
             }
 
+            await PlaceInFrontOfPlayerAsync();
+        }
+
+        private bool IsPoseSane(Pose pose)
+        {
+            if (mainCameraTransform == null)
+            {
+                return true;
+            }
+
+            Vector3 toStand = pose.position - mainCameraTransform.position;
+            toStand.y = 0f;
+            float dist = toStand.magnitude;
+            if (dist < 0.9f || dist > 3.2f)
+            {
+                return false;
+            }
+
+            Vector3 flatForward = mainCameraTransform.forward;
+            flatForward.y = 0f;
+            if (flatForward.sqrMagnitude < 0.001f)
+            {
+                return true;
+            }
+
+            return Vector3.Angle(flatForward, toStand) <= 40f;
+        }
+
+        private async Task PlaceInFrontOfPlayerAsync()
+        {
             Pose defaultPose = ComputeDefaultFloorPose();
             transform.SetPositionAndRotation(defaultPose.position, defaultPose.rotation);
-            await AnchorAtCurrentPoseAsync();
+            await AnchorAtCurrentPoseAsync(savePose: false);
         }
 
         private Pose ComputeDefaultFloorPose()
@@ -160,36 +197,61 @@ namespace EchoesOfReality.Gameplay
             float floorY = sessionAnchorController != null ? sessionAnchorController.FloorY : 0f;
             if (mainCameraTransform == null)
             {
-                return new Pose(new Vector3(0.95f, floorY, 1.35f), Quaternion.Euler(0f, -150f, 0f));
+                return new Pose(new Vector3(0f, floorY, defaultDistanceMeters), Quaternion.Euler(0f, 180f, 0f));
             }
 
-            Vector3 flatForward = mainCameraTransform.forward;
-            flatForward.y = 0f;
+            Vector3 flatForward = Vector3.zero;
+            GameObject spatialUi = GameObject.Find("SpatialUIRoot");
+            if (spatialUi != null)
+            {
+                Vector3 toUi = spatialUi.transform.position - mainCameraTransform.position;
+                toUi.y = 0f;
+                float uiDist = toUi.magnitude;
+                if (uiDist >= 0.5f && uiDist <= 3.5f)
+                {
+                    flatForward = toUi / uiDist;
+                }
+            }
+
             if (flatForward.sqrMagnitude < 0.001f)
             {
-                flatForward = Vector3.forward;
+                flatForward = mainCameraTransform.forward;
+                flatForward.y = 0f;
+                if (flatForward.sqrMagnitude < 0.001f)
+                {
+                    flatForward = Vector3.forward;
+                }
+                flatForward.Normalize();
             }
-            flatForward.Normalize();
 
             Vector3 dir = Quaternion.Euler(0f, defaultAngleOffsetDeg, 0f) * flatForward;
-            Vector3 pos = mainCameraTransform.position + dir * defaultDistanceMeters;
+            float effectiveDist = Mathf.Max(defaultDistanceMeters, 1.95f);
+            Vector3 pos = mainCameraTransform.position + dir * effectiveDist;
             pos.y = floorY;
 
-            Vector3 lookToPlayer = mainCameraTransform.position - pos;
-            lookToPlayer.y = 0f;
-            Quaternion rot = lookToPlayer.sqrMagnitude > 0.001f
-                ? Quaternion.LookRotation(lookToPlayer.normalized, Vector3.up)
-                : Quaternion.identity;
-
+            Quaternion rot = Quaternion.LookRotation(-dir, Vector3.up);
             return new Pose(pos, rot);
         }
 
         private async void OnStandReleased(SelectExitEventArgs _)
         {
+            _userMoved = true;
             // Keep upright on release and anchor at new floor/table height.
             Vector3 euler = transform.eulerAngles;
             transform.rotation = Quaternion.Euler(0f, euler.y, 0f);
-            await AnchorAtCurrentPoseAsync();
+            await AnchorAtCurrentPoseAsync(savePose: true);
+        }
+
+        /// <summary>
+        /// Resets manual stand placement state and hides shop pedestals for a fresh session.
+        /// </summary>
+        public void ResetStandForNewSession()
+        {
+            _userMoved = false;
+            if (standContentRoot != null)
+            {
+                standContentRoot.SetActive(false);
+            }
         }
     }
 }

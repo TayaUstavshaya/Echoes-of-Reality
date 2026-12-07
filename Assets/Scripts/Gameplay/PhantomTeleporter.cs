@@ -117,6 +117,7 @@ namespace EchoesOfReality.Gameplay
 
         private void Update()
         {
+            if (EchoesOfReality.Core.GameLoopController.IsCombatPaused) return;
             _stasisPhase += Time.deltaTime * driftFrequency * _stasisSpeedMultiplier;
             float yOffset = Mathf.Sin(_stasisPhase + _driftPhase) * driftAmplitude;
             Vector3 pos = _basePosition;
@@ -330,7 +331,7 @@ namespace EchoesOfReality.Gameplay
             while (CurrentHP > 0f)
             {
                 yield return _cachedAttackWait;
-                if (CurrentHP > 0f)
+                if (CurrentHP > 0f && !EchoesOfReality.Core.GameLoopController.IsCombatPaused)
                 {
                     _attackPlayerCallback?.Invoke(attackDamage, transform.position);
                 }

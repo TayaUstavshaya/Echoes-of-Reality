@@ -50,6 +50,10 @@ namespace EchoesOfReality.UI
         [Header("Shop / Intermission Controls")]
         [SerializeField] private TMP_Text shopWaveTitleText;
         [SerializeField] private TMP_Text shopShardsText;
+        [SerializeField] private Button buyGrenadeButton;
+        [SerializeField] private TMP_Text buyGrenadeLabel;
+        [SerializeField] private Button buyMedkitButton;
+        [SerializeField] private TMP_Text buyMedkitLabel;
         [SerializeField] private Button nextWaveButton;
         [SerializeField] private Button shopReturnMenuButton;
 
@@ -64,6 +68,7 @@ namespace EchoesOfReality.UI
         [SerializeField] private Slider bgmVolumeSlider;
         [SerializeField] private Slider sfxVolumeSlider;
         [SerializeField] private Slider laserIntensitySlider;
+        [SerializeField] private Button recenterUiButton;
         [SerializeField] private Button settingsBackButton;
 
         private bool _suppressSliderCallbacks;
@@ -129,6 +134,8 @@ namespace EchoesOfReality.UI
                 gameLoopController.OnShardsChanged += HandleShardsChanged;
                 gameLoopController.OnWaveChanged += HandleWaveChanged;
                 gameLoopController.OnComboChanged += HandleComboChanged;
+                gameLoopController.OnGrenadesChanged += HandleGrenadesChanged;
+                gameLoopController.OnMedkitsChanged += HandleMedkitsChanged;
                 gameLoopController.OnUpgradesChanged += RefreshShopUI;
                 gameLoopController.OnWeaponsChanged += RefreshShopUI;
                 gameLoopController.OnStatsUpdated += SyncSettingsSliders;
@@ -145,6 +152,8 @@ namespace EchoesOfReality.UI
             if (pauseButton != null) pauseButton.onClick.AddListener(OnPauseClicked);
             if (hudReturnMenuButton != null) hudReturnMenuButton.onClick.AddListener(OnReturnMenuClicked);
 
+            if (buyGrenadeButton != null) buyGrenadeButton.onClick.AddListener(OnBuyGrenadeClicked);
+            if (buyMedkitButton != null) buyMedkitButton.onClick.AddListener(OnBuyMedkitClicked);
             if (nextWaveButton != null) nextWaveButton.onClick.AddListener(OnNextWaveClicked);
             if (shopReturnMenuButton != null) shopReturnMenuButton.onClick.AddListener(OnReturnMenuClicked);
 
@@ -154,6 +163,7 @@ namespace EchoesOfReality.UI
             if (bgmVolumeSlider != null) bgmVolumeSlider.onValueChanged.AddListener(OnSettingsSliderChanged);
             if (sfxVolumeSlider != null) sfxVolumeSlider.onValueChanged.AddListener(OnSettingsSliderChanged);
             if (laserIntensitySlider != null) laserIntensitySlider.onValueChanged.AddListener(OnSettingsSliderChanged);
+            if (recenterUiButton != null) recenterUiButton.onClick.AddListener(OnRecenterUiClicked);
             if (settingsBackButton != null) settingsBackButton.onClick.AddListener(CloseSettingsPanel);
         }
 
@@ -169,6 +179,8 @@ namespace EchoesOfReality.UI
                 gameLoopController.OnShardsChanged -= HandleShardsChanged;
                 gameLoopController.OnWaveChanged -= HandleWaveChanged;
                 gameLoopController.OnComboChanged -= HandleComboChanged;
+                gameLoopController.OnGrenadesChanged -= HandleGrenadesChanged;
+                gameLoopController.OnMedkitsChanged -= HandleMedkitsChanged;
                 gameLoopController.OnUpgradesChanged -= RefreshShopUI;
                 gameLoopController.OnWeaponsChanged -= RefreshShopUI;
                 gameLoopController.OnStatsUpdated -= SyncSettingsSliders;
@@ -185,6 +197,8 @@ namespace EchoesOfReality.UI
             if (pauseButton != null) pauseButton.onClick.RemoveListener(OnPauseClicked);
             if (hudReturnMenuButton != null) hudReturnMenuButton.onClick.RemoveListener(OnReturnMenuClicked);
 
+            if (buyGrenadeButton != null) buyGrenadeButton.onClick.RemoveListener(OnBuyGrenadeClicked);
+            if (buyMedkitButton != null) buyMedkitButton.onClick.RemoveListener(OnBuyMedkitClicked);
             if (nextWaveButton != null) nextWaveButton.onClick.RemoveListener(OnNextWaveClicked);
             if (shopReturnMenuButton != null) shopReturnMenuButton.onClick.RemoveListener(OnReturnMenuClicked);
 
@@ -194,6 +208,7 @@ namespace EchoesOfReality.UI
             if (bgmVolumeSlider != null) bgmVolumeSlider.onValueChanged.RemoveListener(OnSettingsSliderChanged);
             if (sfxVolumeSlider != null) sfxVolumeSlider.onValueChanged.RemoveListener(OnSettingsSliderChanged);
             if (laserIntensitySlider != null) laserIntensitySlider.onValueChanged.RemoveListener(OnSettingsSliderChanged);
+            if (recenterUiButton != null) recenterUiButton.onClick.RemoveListener(OnRecenterUiClicked);
             if (settingsBackButton != null) settingsBackButton.onClick.RemoveListener(CloseSettingsPanel);
         }
 
@@ -328,6 +343,9 @@ namespace EchoesOfReality.UI
             }
         }
 
+        private void HandleGrenadesChanged(int _) => RefreshShopUI();
+        private void HandleMedkitsChanged(int _) => RefreshShopUI();
+
         private void RefreshShopUI()
         {
             if (gameLoopController == null) return;
@@ -340,6 +358,48 @@ namespace EchoesOfReality.UI
             if (shopShardsText != null)
             {
                 shopShardsText.SetText("Shards: {0}", gameLoopController.EnergyShards);
+            }
+
+            if (buyGrenadeButton != null)
+            {
+                buyGrenadeButton.interactable = gameLoopController.CanBuyGrenade();
+            }
+
+            if (buyGrenadeLabel != null)
+            {
+                if (gameLoopController.GrenadeCount >= gameLoopController.MaxGrenades)
+                {
+                    buyGrenadeLabel.SetText("Grenades: MAX ({0}/{1})", gameLoopController.GrenadeCount, gameLoopController.MaxGrenades);
+                }
+                else
+                {
+                    buyGrenadeLabel.SetText(
+                        "Buy Grenade ({0} Shards) [{1}/{2}]",
+                        gameLoopController.GrenadeCost,
+                        gameLoopController.GrenadeCount,
+                        gameLoopController.MaxGrenades);
+                }
+            }
+
+            if (buyMedkitButton != null)
+            {
+                buyMedkitButton.interactable = gameLoopController.CanBuyMedkit();
+            }
+
+            if (buyMedkitLabel != null)
+            {
+                if (gameLoopController.MedkitCount >= gameLoopController.MaxMedkits)
+                {
+                    buyMedkitLabel.SetText("Medkits: MAX ({0}/{1})", gameLoopController.MedkitCount, gameLoopController.MaxMedkits);
+                }
+                else
+                {
+                    buyMedkitLabel.SetText(
+                        "Buy Medkit +50 HP ({0} Shards) [{1}/{2}]",
+                        gameLoopController.MedkitCost,
+                        gameLoopController.MedkitCount,
+                        gameLoopController.MaxMedkits);
+                }
             }
         }
 
@@ -404,7 +464,10 @@ namespace EchoesOfReality.UI
         }
         private void OnPauseClicked() => gameLoopController?.TogglePause();
         private void OnReturnMenuClicked() => gameLoopController?.ReturnToMenu();
+        private void OnBuyGrenadeClicked() => gameLoopController?.BuyGrenade();
+        private void OnBuyMedkitClicked() => gameLoopController?.BuyMedkit();
         private void OnNextWaveClicked() => gameLoopController?.NextWave();
+        private void OnRecenterUiClicked() => gameLoopController?.RecenterWorkspace();
         private void OnRecalibrateClicked() => anchorController?.RequestRoomRecalibration();
 
         private static void OnQuitClicked()

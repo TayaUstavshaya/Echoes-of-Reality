@@ -270,6 +270,13 @@ namespace EchoesOfReality.Core
     {
         public const float DefaultRoundDurationSeconds = 180f;
         public const float DefaultMaxPlayerHP = 150f;
+        public const int DefaultStartingGrenades = 1;
+        public const int GrenadeShardCost = 10;
+        public const int MaxGrenades = 5;
+        public const int DefaultStartingMedkits = 1;
+        public const int MedkitShardCost = 15;
+        public const int MaxMedkits = 3;
+        public const float MedkitHealAmount = 50f;
 
         private readonly WaveProgressionCalculator _progression;
         private readonly HashSet<WeaponType> _unlockedWeapons = new HashSet<WeaponType>();
@@ -296,6 +303,8 @@ namespace EchoesOfReality.Core
         public int ScanRadiusLevel { get; private set; }
         public int MaxHealthLevel { get; private set; }
         public int HeatCapacityLevel { get; private set; }
+        public int GrenadeCount { get; private set; } = DefaultStartingGrenades;
+        public int MedkitCount { get; private set; } = DefaultStartingMedkits;
         public WeaponType EquippedWeapon { get; private set; } = WeaponType.PulsePistol;
 
         public event Action<GameState> StateChanged;
@@ -307,6 +316,8 @@ namespace EchoesOfReality.Core
         public event Action<int> ScoreChanged;
         public event Action<int> ShardsChanged;
         public event Action<int> WaveChanged;
+        public event Action<int> GrenadesChanged;
+        public event Action<int> MedkitsChanged;
         public event Action UpgradesChanged;
         public event Action WeaponsChanged;
 
@@ -338,26 +349,33 @@ namespace EchoesOfReality.Core
             ResetAndEnterWave(roundDurationSeconds);
         }
 
-        private void ResetAndEnterWave(float roundDurationSeconds)
+        private void ResetSessionFields(float roundDurationSeconds)
         {
             IsPaused = false;
             WasEliminated = false;
             HasShield = false;
             ComboCount = 0;
             ComboMultiplier = 1.0f;
-            CurrentPlayerHP = MaxPlayerHP;
+            MaxPlayerHP = DefaultMaxPlayerHP;
+            CurrentPlayerHP = DefaultMaxPlayerHP;
             Score = 0;
             EnergyShards = 0;
             CurrentWave = 1;
             DamageLevel = 0;
             CooldownLevel = 0;
             ScanRadiusLevel = 0;
+            MaxHealthLevel = 0;
+            HeatCapacityLevel = 0;
+            GrenadeCount = DefaultStartingGrenades;
+            MedkitCount = DefaultStartingMedkits;
             _unlockedWeapons.Clear();
             _unlockedWeapons.Add(WeaponType.PulsePistol);
             EquippedWeapon = WeaponType.PulsePistol;
             RemainingTime = Mathf.Max(1f, roundDurationSeconds);
+        }
 
-            SetState(GameState.ActiveWave);
+        private void BroadcastAllSessionState()
+        {
             PauseChanged?.Invoke(IsPaused);
             PlayerHealthChanged?.Invoke(CurrentPlayerHP, MaxPlayerHP);
             ShieldChanged?.Invoke(HasShield);
@@ -366,8 +384,17 @@ namespace EchoesOfReality.Core
             ScoreChanged?.Invoke(Score);
             ShardsChanged?.Invoke(EnergyShards);
             WaveChanged?.Invoke(CurrentWave);
+            GrenadesChanged?.Invoke(GrenadeCount);
+            MedkitsChanged?.Invoke(MedkitCount);
             UpgradesChanged?.Invoke();
             WeaponsChanged?.Invoke();
+        }
+
+        private void ResetAndEnterWave(float roundDurationSeconds)
+        {
+            ResetSessionFields(roundDurationSeconds);
+            SetState(GameState.ActiveWave);
+            BroadcastAllSessionState();
         }
 
         public bool TickOneSecond()
@@ -596,14 +623,123 @@ namespace EchoesOfReality.Core
             return EquippedWeapon;
         }
 
-        public void ReturnToMenu()
+        /// <summary>
+        /// Returns whether the player can purchase an impulse grenade during the shop phase.
+        /// </summary>
+        public bool CanBuyGrenade() =>
+            CurrentState == GameState.ShopPhase &&
+            GrenadeCount < MaxGrenades &&
+            EnergyShards >= GrenadeShardCost;
+
+        /// <summary>
+        /// Purchases a single impulse grenade if in shop phase, below max capacity, and shards suffice.
+        /// </summary>
+        public bool BuyGrenade()
         {
-            IsPaused = false;
-            WasEliminated = false;
-            CurrentPlayerHP = MaxPlayerHP;
-            PauseChanged?.Invoke(false);
-            PlayerHealthChanged?.Invoke(CurrentPlayerHP, MaxPlayerHP);
+            if (!CanBuyGrenade())
+            {
+                return false;
+            }
+
+            EnergyShards -= GrenadeShardCost;
+            GrenadeCount++;
+            ShardsChanged?.Invoke(EnergyShards);
+            GrenadesChanged?.Invoke(GrenadeCount);
+            return true;
+        }
+
+        /// <summary>
+        /// Consumes one impulse grenade from player stock. Returns true if a grenade was consumed.
+        /// </summary>
+        public bool ConsumeGrenade()
+        {
+            if (GrenadeCount <= 0)
+            {
+                return false;
+            }
+
+            GrenadeCount--;
+            GrenadesChanged?.Invoke(GrenadeCount);
+            return true;
+        }
+
+        /// <summary>
+        /// Returns whether the player can purchase a medkit during the shop phase.
+        /// </summary>
+        public bool CanBuyMedkit() =>
+            CurrentState == GameState.ShopPhase &&
+            MedkitCount < MaxMedkits &&
+            EnergyShards >= MedkitShardCost;
+
+        /// <summary>
+        /// Purchases a single medkit if in shop phase, below max capacity, and shards suffice.
+        /// </summary>
+        public bool BuyMedkit()
+        {
+            if (!CanBuyMedkit())
+            {
+                return false;
+            }
+
+            EnergyShards -= MedkitShardCost;
+            MedkitCount++;
+            ShardsChanged?.Invoke(EnergyShards);
+            MedkitsChanged?.Invoke(MedkitCount);
+            return true;
+        }
+
+        /// <summary>
+        /// Returns whether a medkit can currently be consumed to heal missing player HP.
+        /// </summary>
+        public bool CanUseMedkit() =>
+            (CurrentState == GameState.ActiveWave || CurrentState == GameState.ShopPhase) &&
+            MedkitCount > 0 &&
+            CurrentPlayerHP > 0f &&
+            CurrentPlayerHP < MaxPlayerHP;
+
+        /// <summary>
+        /// Consumes one medkit and restores <see cref="MedkitHealAmount"/> HP.
+        /// </summary>
+        public bool ConsumeMedkit()
+        {
+            if (!CanUseMedkit())
+            {
+                return false;
+            }
+
+            MedkitCount--;
+            HealPlayer(MedkitHealAmount);
+            MedkitsChanged?.Invoke(MedkitCount);
+            return true;
+        }
+
+        /// <summary>
+        /// Grants one free medkit into stock if below maximum capacity.
+        /// </summary>
+        public bool GrantMedkit()
+        {
+            if (MedkitCount >= MaxMedkits)
+            {
+                return false;
+            }
+
+            MedkitCount++;
+            MedkitsChanged?.Invoke(MedkitCount);
+            return true;
+        }
+
+        /// <summary>
+        /// Resets all run state, unlocks, upgrades, and stats back to the starting menu defaults.
+        /// </summary>
+        public void ReturnToMenu(float roundDurationSeconds = DefaultRoundDurationSeconds)
+        {
+            CurrentMode = GameMode.Endless;
+            SelectedLevel = 1;
+            TargetWaveCount = 0;
+            LevelCleared = false;
+            ResetSessionFields(roundDurationSeconds);
             SetState(GameState.MainMenu);
+            BroadcastAllSessionState();
         }
 
         public int GetUpgradeLevel(UpgradeType type)

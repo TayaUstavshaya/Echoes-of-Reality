@@ -60,6 +60,11 @@ namespace EchoesOfReality.Gameplay
             _grabInteractable = GetComponent<XRGrabInteractable>();
             _grabInteractable.throwOnDetach = false;
 
+            if (gameLoopController == null)
+            {
+                gameLoopController = FindObjectOfType<GameLoopController>(true);
+            }
+
             _restLocalPosition = transform.localPosition;
             _restLocalRotation = transform.localRotation;
             _phaseOffset = Random.Range(0f, Mathf.PI * 2f);
@@ -159,7 +164,7 @@ namespace EchoesOfReality.Gameplay
         /// </summary>
         public void RefreshVisualState()
         {
-            bool unlocked = gameLoopController == null || gameLoopController.IsWeaponUnlocked(weaponType);
+            bool unlocked = gameLoopController != null && gameLoopController.IsWeaponUnlocked(weaponType);
             if (_weaponRenderers == null || _unlockedMaterials == null)
             {
                 return;
@@ -209,6 +214,12 @@ namespace EchoesOfReality.Gameplay
             if (statCardUI != null)
             {
                 statCardUI.SetHighlighted(true);
+            }
+
+            if (gameLoopController != null && gameLoopController.IsWeaponUnlocked(weaponType))
+            {
+                gameLoopController.BuyOrEquipWeapon(weaponType);
+                statCardUI?.RefreshCard();
             }
         }
 

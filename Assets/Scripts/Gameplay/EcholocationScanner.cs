@@ -30,6 +30,7 @@ namespace EchoesOfReality.Gameplay
         private WaitForSeconds _cooldownStepWait;
         private Coroutine _cooldownCoroutine;
         private Coroutine _waveCoroutine;
+        private Vector3 _defaultWaveLocalPos;
         private bool _isOnCooldown;
         private bool _combatActive;
 
@@ -51,6 +52,7 @@ namespace EchoesOfReality.Gameplay
 
             if (pulseWaveVisual != null)
             {
+                _defaultWaveLocalPos = pulseWaveVisual.localPosition;
                 pulseWaveVisual.gameObject.SetActive(false);
             }
         }
@@ -92,26 +94,63 @@ namespace EchoesOfReality.Gameplay
                 return;
             }
 
-            _isOnCooldown = true;
-            CooldownStateChanged?.Invoke(false);
-
-            if (_cooldownCoroutine != null) StopCoroutine(_cooldownCoroutine);
-            _cooldownCoroutine = StartCoroutine(CooldownRoutine());
-
-            if (scannerAudioSource != null && pulseCastClip != null)
+            if (pulseWaveVisual != null)
             {
-                scannerAudioSource.PlayOneShot(pulseCastClip);
+                pulseWaveVisual.localPosition = _defaultWaveLocalPos;
+            }
+            ExecuteScanPulseAt(transform.position, scanRadius);
+        }
+
+        /// <summary>
+        /// Triggers an echolocation pulse from a bare-hand palm gesture at the given world position.
+        /// </summary>
+        public void TriggerScanPulseFromGesture(Vector3 worldOrigin, bool isPaused)
+        {
+            if (_isOnCooldown || isPaused)
+            {
+                return;
             }
 
             if (pulseWaveVisual != null)
             {
-                if (_waveCoroutine != null) StopCoroutine(_waveCoroutine);
-                _waveCoroutine = StartCoroutine(PulseWaveVisualRoutine());
+                pulseWaveVisual.position = worldOrigin;
+            }
+            ExecuteScanPulseAt(worldOrigin, Mathf.Max(scanRadius, 5.5f));
+        }
+
+        private void ExecuteScanPulseAt(Vector3 worldOrigin, float radius)
+        {
+            if (isActiveAndEnabled && gameObject.activeInHierarchy)
+            {
+                _isOnCooldown = true;
+                CooldownStateChanged?.Invoke(false);
+
+                if (_cooldownCoroutine != null) StopCoroutine(_cooldownCoroutine);
+                _cooldownCoroutine = StartCoroutine(CooldownRoutine());
+
+                if (pulseWaveVisual != null)
+                {
+                    if (_waveCoroutine != null) StopCoroutine(_waveCoroutine);
+                    _waveCoroutine = StartCoroutine(PulseWaveVisualRoutine());
+                }
+            }
+            else
+            {
+                _isOnCooldown = false;
+                CooldownStateChanged?.Invoke(true);
             }
 
+            if (scannerAudioSource != null && pulseCastClip != null &&
+                scannerAudioSource.enabled && scannerAudioSource.gameObject.activeInHierarchy)
+            {
+                scannerAudioSource.PlayOneShot(pulseCastClip);
+            }
+
+            RoomSurfacePulseEffect.TriggerGlobalPulse();
+
             int hitCount = Physics.OverlapSphereNonAlloc(
-                transform.position,
-                scanRadius,
+                worldOrigin,
+                radius,
                 _overlapBuffer,
                 anomalyLayerMask,
                 QueryTriggerInteraction.Collide

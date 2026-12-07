@@ -43,6 +43,9 @@ namespace EchoesOfReality.Gameplay
         private Coroutine _returnCoroutine;
         private bool _isHeld;
         private bool _onCooldown;
+        private bool _suppressDetachPhysics;
+        private Vector3 _prevHeldPos;
+        private Vector3 _smoothedThrowVelocity;
 
         public bool IsHeld => _isHeld;
         public bool IsReady => !_onCooldown;
@@ -94,6 +97,12 @@ namespace EchoesOfReality.Gameplay
             if (_isHeld)
             {
                 GrabAttachSnap.Apply(_rayAttach, _handAttach);
+                if (Time.deltaTime > 0.0001f)
+                {
+                    Vector3 instantVel = (transform.position - _prevHeldPos) / Time.deltaTime;
+                    _smoothedThrowVelocity = Vector3.Lerp(_smoothedThrowVelocity, instantVel, 0.35f);
+                    _prevHeldPos = transform.position;
+                }
             }
         }
 
@@ -104,15 +113,61 @@ namespace EchoesOfReality.Gameplay
         public void SnapToRackSlot()
         {
             if (rackSlotTransform == null || _isHeld) return;
-            if (_rigidbody != null && !_rigidbody.isKinematic)
+            if (_rigidbody != null)
             {
-                _rigidbody.velocity = Vector3.zero;
-                _rigidbody.angularVelocity = Vector3.zero;
-                _rigidbody.isKinematic = true;
+                if (!_rigidbody.isKinematic)
+                {
+                    _rigidbody.velocity = Vector3.zero;
+                    _rigidbody.angularVelocity = Vector3.zero;
+                    _rigidbody.isKinematic = true;
+                }
+                _rigidbody.useGravity = false;
             }
             transform.SetParent(rackSlotTransform, false);
             transform.localPosition = Vector3.zero;
             transform.localRotation = Quaternion.identity;
+        }
+
+        /// <summary>
+        /// Force-releases the scanner if held, resets cooldown/visuals, and snaps it back to its rack slot.
+        /// </summary>
+        public void ForceResetToRackSlot()
+        {
+            if (_grab != null && _grab.isSelected && _grab.interactionManager != null)
+            {
+                _suppressDetachPhysics = true;
+                try
+                {
+                    var selector = _grab.firstInteractorSelecting;
+                    if (selector != null)
+                    {
+                        _grab.interactionManager.SelectExit(selector, _grab);
+                    }
+                }
+                finally
+                {
+                    _suppressDetachPhysics = false;
+                }
+            }
+
+            StopAllCoroutines();
+            _cooldownCoroutine = null;
+            _waveCoroutine = null;
+            _returnCoroutine = null;
+
+            _isHeld = false;
+            _holdingController = null;
+            _rayAttach = null;
+            _handAttach = null;
+            _onCooldown = false;
+
+            if (pulseWaveVisual != null)
+            {
+                pulseWaveVisual.gameObject.SetActive(false);
+            }
+
+            CooldownStateChanged?.Invoke(true);
+            SnapToRackSlot();
         }
 
         /// <summary>Emits the scan pulse if the cooldown allows.</summary>
@@ -133,6 +188,8 @@ namespace EchoesOfReality.Gameplay
                 if (_waveCoroutine != null) StopCoroutine(_waveCoroutine);
                 _waveCoroutine = StartCoroutine(WaveRoutine());
             }
+
+            RoomSurfacePulseEffect.TriggerGlobalPulse();
 
             int count = Physics.OverlapSphereNonAlloc(
                 transform.position, scanRadius, _overlapBuffer, anomalyLayerMask, QueryTriggerInteraction.Collide);
@@ -158,6 +215,8 @@ namespace EchoesOfReality.Gameplay
         private void OnSelectEntered(SelectEnterEventArgs args)
         {
             _isHeld = true;
+            _prevHeldPos = transform.position;
+            _smoothedThrowVelocity = Vector3.zero;
             if (_returnCoroutine != null)
             {
                 StopCoroutine(_returnCoroutine);
@@ -177,6 +236,11 @@ namespace EchoesOfReality.Gameplay
             _holdingController = null;
             _rayAttach = null;
             _handAttach = null;
+
+            if (_suppressDetachPhysics)
+            {
+                return;
+            }
 
             if (audioSource != null && dropClip != null) audioSource.PlayOneShot(dropClip);
 
@@ -198,6 +262,7 @@ namespace EchoesOfReality.Gameplay
             {
                 _rigidbody.isKinematic = false;
                 _rigidbody.useGravity = true;
+                _rigidbody.velocity = Vector3.ClampMagnitude(_smoothedThrowVelocity * 1.25f, 12f);
                 _rigidbody.WakeUp();
             }
         }
