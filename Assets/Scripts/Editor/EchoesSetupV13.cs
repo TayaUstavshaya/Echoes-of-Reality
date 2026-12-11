@@ -7,7 +7,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.XR.Interaction.Toolkit;
+
 using UnityEngine.XR.Interaction.Toolkit.Inputs;
 
 namespace EchoesOfReality.EditorTools
@@ -141,11 +141,11 @@ namespace EchoesOfReality.EditorTools
             gripGo.transform.SetParent(medkitGo.transform, false);
             gripGo.transform.localPosition = new Vector3(0f, -0.01f, 0f);
 
-            var grab = medkitGo.AddComponent<XRGrabInteractable>();
+            var grab = medkitGo.AddComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
             grab.useDynamicAttach = false;
             grab.attachTransform = gripGo.transform;
             grab.throwOnDetach = false;
-            grab.movementType = XRBaseInteractable.MovementType.Instantaneous;
+            grab.movementType = UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable.MovementType.Instantaneous;
 
             var psGo = new GameObject("HealParticles");
             psGo.transform.SetParent(medkitGo.transform, false);

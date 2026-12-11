@@ -28,7 +28,7 @@ namespace EchoesOfReality.Gameplay
 
         [Header("Input References")]
         [SerializeField] private ActionBasedController controller;
-        [SerializeField] private XRBaseControllerInteractor[] interactors;
+        [SerializeField] private UnityEngine.XR.Interaction.Toolkit.Interactors.XRBaseInputInteractor[] interactors;
 
         [Header("Smoothing")]
         [SerializeField] private float blendSpeed = 14f;

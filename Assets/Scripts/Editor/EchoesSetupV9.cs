@@ -8,7 +8,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.XR.ARFoundation;
-using UnityEngine.XR.Interaction.Toolkit;
+
 using UnityEngine.XR.Interaction.Toolkit.UI;
 
 namespace EchoesOfReality.EditorTools
@@ -210,7 +210,7 @@ namespace EchoesOfReality.EditorTools
             standCol.center = new Vector3(0f, 0.05f, 0f);
             standCol.size = new Vector3(1.15f, 0.10f, 0.45f);
 
-            var standGrab = standRoot.AddComponent<XRGrabInteractable>();
+            var standGrab = standRoot.AddComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
             standGrab.throwOnDetach = false;
 
             var standTransformer = standRoot.AddComponent<UprightSmoothGrabTransformer>();
@@ -407,8 +407,8 @@ namespace EchoesOfReality.EditorTools
             rb.isKinematic = true;
             rb.useGravity = false;
 
-            var grab = weaponGo.GetComponent<XRGrabInteractable>();
-            if (grab == null) grab = weaponGo.AddComponent<XRGrabInteractable>();
+            var grab = weaponGo.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+            if (grab == null) grab = weaponGo.AddComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
             grab.throwOnDetach = false;
 
             // Circular progress ring at pedestal top
@@ -645,8 +645,8 @@ namespace EchoesOfReality.EditorTools
             rb.isKinematic = true;
             rb.useGravity = false;
 
-            var grab = go.GetComponent<XRGrabInteractable>();
-            if (grab == null) grab = go.AddComponent<XRGrabInteractable>();
+            var grab = go.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+            if (grab == null) grab = go.AddComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
             grab.throwOnDetach = false;
 
             // Holographic Upgrade Card with clickable BUY button at Y=1.56m (mirroring weapon StatCardCanvas)

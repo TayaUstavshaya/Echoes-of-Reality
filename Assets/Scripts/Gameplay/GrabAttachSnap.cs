@@ -1,5 +1,5 @@
 using UnityEngine;
-using UnityEngine.XR.Interaction.Toolkit;
+
 
 namespace EchoesOfReality.Gameplay
 {
@@ -13,15 +13,15 @@ namespace EchoesOfReality.Gameplay
         /// Resolves the ray attach transform and the controller's HandAttachPoint when the interactor is a ray.
         /// </summary>
         public static void Resolve(
-            IXRSelectInteractor interactor,
-            IXRSelectInteractable interactable,
+            UnityEngine.XR.Interaction.Toolkit.Interactors.IXRSelectInteractor interactor,
+            UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable interactable,
             out Transform rayAttach,
             out Transform handAttach)
         {
             rayAttach = null;
             handAttach = null;
 
-            if (!(interactor is XRRayInteractor ray))
+            if (!(interactor is UnityEngine.XR.Interaction.Toolkit.Interactors.XRRayInteractor ray))
             {
                 return;
             }

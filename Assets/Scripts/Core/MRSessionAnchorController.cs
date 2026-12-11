@@ -89,12 +89,12 @@ namespace EchoesOfReality.Core
 
                 _floorCollider = floorGo.AddComponent<BoxCollider>();
                 _floorCollider.size = new Vector3(40f, 0.4f, 40f);
-                _floorCollider.sharedMaterial = new PhysicMaterial("VirtualFloor")
+                _floorCollider.sharedMaterial = new PhysicsMaterial("VirtualFloor")
                 {
                     bounciness = 0.5f,
                     dynamicFriction = 0.4f,
                     staticFriction = 0.4f,
-                    bounceCombine = PhysicMaterialCombine.Maximum
+                    bounceCombine = PhysicsMaterialCombine.Maximum
                 };
             }
 
@@ -360,7 +360,7 @@ namespace EchoesOfReality.Core
                 return;
             }
 
-            if (spatialUIRoot.TryGetComponent(out UnityEngine.XR.Interaction.Toolkit.XRGrabInteractable grab) &&
+            if (spatialUIRoot.TryGetComponent(out UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable grab) &&
                 grab.isSelected &&
                 grab.interactionManager != null)
             {

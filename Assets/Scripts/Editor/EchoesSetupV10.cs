@@ -4,7 +4,7 @@ using EchoesOfReality.Gameplay;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.XR.Interaction.Toolkit;
+
 
 namespace EchoesOfReality.EditorTools
 {
@@ -160,7 +160,7 @@ namespace EchoesOfReality.EditorTools
             tso.FindProperty("maxOrbitRadius").floatValue = maxR;
             tso.ApplyModifiedPropertiesWithoutUndo();
 
-            var grab = go.GetComponent<XRGrabInteractable>();
+            var grab = go.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
             if (grab == null)
             {
                 return;

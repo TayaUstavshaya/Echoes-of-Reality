@@ -10,7 +10,7 @@ namespace EchoesOfReality.Gameplay
     /// (tables, floors, walls) before detonating to reveal and damage all nearby anomalies.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    [RequireComponent(typeof(XRGrabInteractable))]
+    [RequireComponent(typeof(UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable))]
     public sealed class ImpulseGrenade : MonoBehaviour
     {
         [Header("Blast Settings")]
@@ -39,7 +39,7 @@ namespace EchoesOfReality.Gameplay
         private readonly Collider[] _hitBuffer = new Collider[32];
         private readonly IDamageable[] _damagedTargets = new IDamageable[32];
         private Rigidbody _rigidbody;
-        private XRGrabInteractable _grabInteractable;
+        private UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable _grabInteractable;
         private WaitForSeconds _fuseWait;
         private WaitForSeconds _respawnWait;
         private Coroutine _fuseRoutine;
@@ -58,7 +58,7 @@ namespace EchoesOfReality.Gameplay
         private void Awake()
         {
             _rigidbody = GetComponent<Rigidbody>();
-            _grabInteractable = GetComponent<XRGrabInteractable>();
+            _grabInteractable = GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
             _grabInteractable.throwOnDetach = false;
 
             if (gameLoopController == null)
@@ -164,17 +164,17 @@ namespace EchoesOfReality.Gameplay
 
             float floorY = anchorController != null ? anchorController.FloorY : 0f;
             float minCenterY = floorY - 0.05f;
-            if (transform.position.y <= minCenterY && _rigidbody.velocity.y < 0f)
+            if (transform.position.y <= minCenterY && _rigidbody.linearVelocity.y < 0f)
             {
                 Vector3 p = transform.position;
                 p.y = minCenterY;
                 transform.position = p;
 
-                Vector3 v = _rigidbody.velocity;
+                Vector3 v = _rigidbody.linearVelocity;
                 v.y = -v.y * 0.58f;
                 v.x *= 0.85f;
                 v.z *= 0.85f;
-                _rigidbody.velocity = v;
+                _rigidbody.linearVelocity = v;
 
                 RegisterBounce(false);
             }
@@ -270,7 +270,7 @@ namespace EchoesOfReality.Gameplay
             {
                 if (!_rigidbody.isKinematic)
                 {
-                    _rigidbody.velocity = Vector3.zero;
+                    _rigidbody.linearVelocity = Vector3.zero;
                     _rigidbody.angularVelocity = Vector3.zero;
                     _rigidbody.isKinematic = true;
                 }
@@ -328,7 +328,7 @@ namespace EchoesOfReality.Gameplay
                 {
                     if (!_rigidbody.isKinematic)
                     {
-                        _rigidbody.velocity = Vector3.zero;
+                        _rigidbody.linearVelocity = Vector3.zero;
                         _rigidbody.angularVelocity = Vector3.zero;
                         _rigidbody.isKinematic = true;
                     }
@@ -389,7 +389,7 @@ namespace EchoesOfReality.Gameplay
                 _rigidbody.isKinematic = false;
                 _rigidbody.useGravity = true;
                 Vector3 launchVel = Vector3.ClampMagnitude(_smoothedVelocity * throwVelocityMultiplier, maxThrowSpeed);
-                _rigidbody.velocity = launchVel;
+                _rigidbody.linearVelocity = launchVel;
                 _rigidbody.WakeUp();
             }
         }
@@ -476,7 +476,7 @@ namespace EchoesOfReality.Gameplay
 
             if (_rigidbody != null)
             {
-                _rigidbody.velocity = Vector3.zero;
+                _rigidbody.linearVelocity = Vector3.zero;
                 _rigidbody.angularVelocity = Vector3.zero;
                 _rigidbody.isKinematic = true;
                 _rigidbody.useGravity = false;

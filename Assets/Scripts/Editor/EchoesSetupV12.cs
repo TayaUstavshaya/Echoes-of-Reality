@@ -161,8 +161,8 @@ namespace EchoesOfReality.EditorTools
             }
             ActionBasedController leftCtrl = leftCtrlTr != null ? leftCtrlTr.GetComponent<ActionBasedController>() : null;
             ActionBasedController rightCtrl = rightCtrlTr != null ? rightCtrlTr.GetComponent<ActionBasedController>() : null;
-            XRRayInteractor leftRay = leftCtrlTr != null ? leftCtrlTr.GetComponentInChildren<XRRayInteractor>(true) : null;
-            XRRayInteractor rightRay = rightCtrlTr != null ? rightCtrlTr.GetComponentInChildren<XRRayInteractor>(true) : null;
+            UnityEngine.XR.Interaction.Toolkit.Interactors.XRRayInteractor leftRay = leftCtrlTr != null ? leftCtrlTr.GetComponentInChildren<UnityEngine.XR.Interaction.Toolkit.Interactors.XRRayInteractor>(true) : null;
+            UnityEngine.XR.Interaction.Toolkit.Interactors.XRRayInteractor rightRay = rightCtrlTr != null ? rightCtrlTr.GetComponentInChildren<UnityEngine.XR.Interaction.Toolkit.Interactors.XRRayInteractor>(true) : null;
             HandAnimatorController leftAnim = leftCtrlTr != null ? leftCtrlTr.GetComponentInChildren<HandAnimatorController>(true) : null;
             HandAnimatorController rightAnim = rightCtrlTr != null ? rightCtrlTr.GetComponentInChildren<HandAnimatorController>(true) : null;
             AudioClip summonClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/WaveClear.wav");

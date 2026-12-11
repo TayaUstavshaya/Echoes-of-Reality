@@ -10,7 +10,7 @@ namespace EchoesOfReality.Gameplay
     /// Grabbable handheld environment scanner. Pressing the trigger while holding it emits a wide pulse that
     /// permanently reveals every anomaly currently present on the level (new spawns must be scanned again).
     /// </summary>
-    [RequireComponent(typeof(XRGrabInteractable))]
+    [RequireComponent(typeof(UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable))]
     public sealed class HandheldScanner : MonoBehaviour
     {
         [Header("Rack")]
@@ -31,7 +31,7 @@ namespace EchoesOfReality.Gameplay
         [SerializeField] private AudioClip dropClip;
 
         private readonly Collider[] _overlapBuffer = new Collider[64];
-        private XRGrabInteractable _grab;
+        private UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable _grab;
         private Rigidbody _rigidbody;
         private XRBaseController _holdingController;
         private Transform _rayAttach;
@@ -53,7 +53,7 @@ namespace EchoesOfReality.Gameplay
 
         private void Awake()
         {
-            _grab = GetComponent<XRGrabInteractable>();
+            _grab = GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
             if (_grab != null)
             {
                 _grab.retainTransformParent = false;
@@ -117,7 +117,7 @@ namespace EchoesOfReality.Gameplay
             {
                 if (!_rigidbody.isKinematic)
                 {
-                    _rigidbody.velocity = Vector3.zero;
+                    _rigidbody.linearVelocity = Vector3.zero;
                     _rigidbody.angularVelocity = Vector3.zero;
                     _rigidbody.isKinematic = true;
                 }
@@ -262,7 +262,7 @@ namespace EchoesOfReality.Gameplay
             {
                 _rigidbody.isKinematic = false;
                 _rigidbody.useGravity = true;
-                _rigidbody.velocity = Vector3.ClampMagnitude(_smoothedThrowVelocity * 1.25f, 12f);
+                _rigidbody.linearVelocity = Vector3.ClampMagnitude(_smoothedThrowVelocity * 1.25f, 12f);
                 _rigidbody.WakeUp();
             }
         }

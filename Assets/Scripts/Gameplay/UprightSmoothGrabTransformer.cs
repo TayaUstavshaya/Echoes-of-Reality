@@ -108,7 +108,7 @@ namespace EchoesOfReality.Gameplay
         /// </summary>
         public void EnforceOnGrabInteractable()
         {
-            if (!TryGetComponent(out XRGrabInteractable grab))
+            if (!TryGetComponent(out UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable grab))
             {
                 return;
             }
@@ -154,7 +154,7 @@ namespace EchoesOfReality.Gameplay
         }
 
         /// <inheritdoc />
-        public override void OnGrab(XRGrabInteractable grabInteractable)
+        public override void OnGrab(UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable grabInteractable)
         {
             _hasGrabSnapshot = false;
             if (grabInteractable != null)
@@ -165,14 +165,14 @@ namespace EchoesOfReality.Gameplay
         }
 
         /// <inheritdoc />
-        public override void OnGrabCountChanged(XRGrabInteractable grabInteractable, Pose targetPose, Vector3 localScale)
+        public override void OnGrabCountChanged(UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable grabInteractable, Pose targetPose, Vector3 localScale)
         {
             _hasGrabSnapshot = false;
         }
 
         /// <inheritdoc />
         public override void Process(
-            XRGrabInteractable grabInteractable,
+            UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable grabInteractable,
             XRInteractionUpdateOrder.UpdatePhase updatePhase,
             ref Pose targetPose,
             ref Vector3 localScale)
@@ -188,7 +188,7 @@ namespace EchoesOfReality.Gameplay
                 return;
             }
 
-            IXRSelectInteractor interactor = grabInteractable.interactorsSelecting[0];
+            UnityEngine.XR.Interaction.Toolkit.Interactors.IXRSelectInteractor interactor = grabInteractable.interactorsSelecting[0];
             Vector3 currentInteractorPos = interactor.GetAttachTransform(grabInteractable).position;
 
             if (!_hasGrabSnapshot)

@@ -12,7 +12,7 @@ namespace EchoesOfReality.Gameplay
     /// instant equip for owned weapons, and XRGrabInteractable inspection with return-to-pedestal.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    [RequireComponent(typeof(XRGrabInteractable))]
+    [RequireComponent(typeof(UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable))]
     public sealed class WeaponPedestalSlot : MonoBehaviour
     {
         [Header("Slot Configuration")]
@@ -36,7 +36,7 @@ namespace EchoesOfReality.Gameplay
         [SerializeField] private AudioClip chargeTickClip;
         [SerializeField] private AudioClip materializeCompleteClip;
 
-        private XRGrabInteractable _grabInteractable;
+        private UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable _grabInteractable;
         private Rigidbody _rigidbody;
         private Renderer[] _weaponRenderers;
         private Material[][] _unlockedMaterials;
@@ -49,7 +49,7 @@ namespace EchoesOfReality.Gameplay
         private float _chargeElapsed;
         private float _phaseOffset;
         private Coroutine _returnRoutine;
-        private IXRInteractor _chargingInteractor;
+        private UnityEngine.XR.Interaction.Toolkit.Interactors.IXRInteractor _chargingInteractor;
 
         private void Awake()
         {
@@ -57,7 +57,7 @@ namespace EchoesOfReality.Gameplay
             _rigidbody.isKinematic = true;
             _rigidbody.useGravity = false;
 
-            _grabInteractable = GetComponent<XRGrabInteractable>();
+            _grabInteractable = GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
             _grabInteractable.throwOnDetach = false;
 
             if (gameLoopController == null)
@@ -332,7 +332,7 @@ namespace EchoesOfReality.Gameplay
 
         private void CompleteMaterialization()
         {
-            IXRInteractor interactor = _chargingInteractor;
+            UnityEngine.XR.Interaction.Toolkit.Interactors.IXRInteractor interactor = _chargingInteractor;
             CancelCharging();
 
             if (gameLoopController != null && gameLoopController.BuyOrEquipWeapon(weaponType))
@@ -380,9 +380,9 @@ namespace EchoesOfReality.Gameplay
             }
         }
 
-        private static void SendHaptic(IXRInteractor interactor, float amplitude, float duration)
+        private static void SendHaptic(UnityEngine.XR.Interaction.Toolkit.Interactors.IXRInteractor interactor, float amplitude, float duration)
         {
-            if (interactor is XRBaseControllerInteractor controllerInteractor)
+            if (interactor is UnityEngine.XR.Interaction.Toolkit.Interactors.XRBaseInputInteractor controllerInteractor)
             {
                 controllerInteractor.SendHapticImpulse(amplitude, duration);
             }

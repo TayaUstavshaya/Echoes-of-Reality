@@ -100,10 +100,10 @@ namespace EchoesOfReality.EditorTools
         private static void ConfigureInteractors(GameObject ctrl)
         {
             Transform attach = ctrl.transform.Find("HandAttachPoint");
-            var ray = ctrl.transform.Find("Ray Interactor")?.GetComponent<XRRayInteractor>();
-            var direct = ctrl.transform.Find("Direct Interactor")?.GetComponent<XRDirectInteractor>();
+            var ray = ctrl.transform.Find("Ray Interactor")?.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactors.XRRayInteractor>();
+            var direct = ctrl.transform.Find("Direct Interactor")?.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactors.XRDirectInteractor>();
 
-            int hold = (int)XRBaseControllerInteractor.InputTriggerType.StateChange;
+            int hold = (int)UnityEngine.XR.Interaction.Toolkit.Interactors.XRBaseInputInteractor.InputTriggerType.StateChange;
 
             if (ray != null)
             {
@@ -128,7 +128,7 @@ namespace EchoesOfReality.EditorTools
             foreach (BlasterController bc in Resources.FindObjectsOfTypeAll<BlasterController>())
             {
                 if (!bc.gameObject.scene.IsValid()) continue;
-                var grab = bc.GetComponent<XRGrabInteractable>();
+                var grab = bc.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
                 if (grab == null) continue;
                 var so = new SerializedObject(grab);
                 SerializedProperty ease = so.FindProperty("m_AttachEaseInTime");
@@ -187,11 +187,11 @@ namespace EchoesOfReality.EditorTools
             grip.transform.SetParent(root.transform, false);
             grip.transform.localPosition = new Vector3(0f, -0.048f, -0.015f);
 
-            var grab = root.AddComponent<XRGrabInteractable>();
+            var grab = root.AddComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
             grab.useDynamicAttach = false;
             grab.attachTransform = grip.transform;
             grab.throwOnDetach = false;
-            grab.movementType = XRBaseInteractable.MovementType.Instantaneous;
+            grab.movementType = UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable.MovementType.Instantaneous;
             var grabSo = new SerializedObject(grab);
             SerializedProperty ease = grabSo.FindProperty("m_AttachEaseInTime");
             if (ease != null) ease.floatValue = 0.15f;
@@ -379,7 +379,7 @@ namespace EchoesOfReality.EditorTools
             tmp.fontSize = fontSize;
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.color = color;
-            tmp.enableWordWrapping = false;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
             return tmp;
         }
 

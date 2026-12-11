@@ -11,7 +11,7 @@ namespace EchoesOfReality.Gameplay
     /// ricochet/hit particle feedback, overheat, and automatic return to its rack slot when dropped.
     /// </summary>
     [RequireComponent(typeof(LineRenderer))]
-    [RequireComponent(typeof(XRGrabInteractable))]
+    [RequireComponent(typeof(UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable))]
     public sealed class BlasterController : MonoBehaviour
     {
         [Header("Weapon Identity")]
@@ -56,7 +56,7 @@ namespace EchoesOfReality.Gameplay
         [SerializeField] private float hitHapticAmplitude = 0.7f;
         [SerializeField] private float hitHapticDuration = 0.12f;
 
-        private XRGrabInteractable _grabInteractable;
+        private UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable _grabInteractable;
         private Rigidbody _rigidbody;
         private XRBaseController _holdingController;
         private Transform _rayAttach;
@@ -108,7 +108,7 @@ namespace EchoesOfReality.Gameplay
             _returnRackWait = new WaitForSeconds(returnToRackDelaySeconds);
             _coolingBuffWait = new WaitForSeconds(5.0f);
 
-            _grabInteractable = GetComponent<XRGrabInteractable>();
+            _grabInteractable = GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
             if (_grabInteractable != null)
             {
                 _grabInteractable.retainTransformParent = false;
@@ -250,7 +250,7 @@ namespace EchoesOfReality.Gameplay
             {
                 if (!_rigidbody.isKinematic)
                 {
-                    _rigidbody.velocity = Vector3.zero;
+                    _rigidbody.linearVelocity = Vector3.zero;
                     _rigidbody.angularVelocity = Vector3.zero;
                     _rigidbody.isKinematic = true;
                 }
@@ -356,7 +356,7 @@ namespace EchoesOfReality.Gameplay
             {
                 if (!_rigidbody.isKinematic)
                 {
-                    _rigidbody.velocity = Vector3.zero;
+                    _rigidbody.linearVelocity = Vector3.zero;
                     _rigidbody.angularVelocity = Vector3.zero;
                     _rigidbody.isKinematic = true;
                 }
@@ -721,7 +721,7 @@ namespace EchoesOfReality.Gameplay
             {
                 _rigidbody.isKinematic = false;
                 _rigidbody.useGravity = true;
-                _rigidbody.velocity = Vector3.ClampMagnitude(_smoothedThrowVelocity * 1.25f, 12f);
+                _rigidbody.linearVelocity = Vector3.ClampMagnitude(_smoothedThrowVelocity * 1.25f, 12f);
                 _rigidbody.WakeUp();
             }
         }

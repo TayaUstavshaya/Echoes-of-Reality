@@ -1,6 +1,6 @@
 using EchoesOfReality.Core;
 using UnityEngine;
-using UnityEngine.XR.Interaction.Toolkit;
+
 
 namespace EchoesOfReality.Gameplay
 {
@@ -311,7 +311,7 @@ namespace EchoesOfReality.Gameplay
         /// </summary>
         public void ResetRackToStartingState(Transform referenceCamera = null, float floorY = 0f)
         {
-            if (TryGetComponent(out XRGrabInteractable rackGrab) &&
+            if (TryGetComponent(out UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable rackGrab) &&
                 rackGrab.isSelected &&
                 rackGrab.interactionManager != null)
             {

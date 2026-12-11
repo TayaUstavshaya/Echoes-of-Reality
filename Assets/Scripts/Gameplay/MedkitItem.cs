@@ -10,7 +10,7 @@ namespace EchoesOfReality.Gameplay
     /// or by bringing the grabbed kit to the player's chest/torso to restore HP.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    [RequireComponent(typeof(XRGrabInteractable))]
+    [RequireComponent(typeof(UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable))]
     public sealed class MedkitItem : MonoBehaviour
     {
         [Header("Heal Settings")]
@@ -29,11 +29,11 @@ namespace EchoesOfReality.Gameplay
         [SerializeField] private AudioClip rejectClip;
 
         private Rigidbody _rigidbody;
-        private XRGrabInteractable _grabInteractable;
+        private UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable _grabInteractable;
         private Transform _headCamera;
         private WaitForSeconds _respawnWait;
         private Coroutine _respawnRoutine;
-        private IXRSelectInteractor _holdingInteractor;
+        private UnityEngine.XR.Interaction.Toolkit.Interactors.IXRSelectInteractor _holdingInteractor;
         private Transform _rayAttach;
         private Transform _handAttach;
         private bool _isHeld;
@@ -44,7 +44,7 @@ namespace EchoesOfReality.Gameplay
         private void Awake()
         {
             _rigidbody = GetComponent<Rigidbody>();
-            _grabInteractable = GetComponent<XRGrabInteractable>();
+            _grabInteractable = GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
             _grabInteractable.throwOnDetach = false;
 
             if (gameLoopController == null)
@@ -312,7 +312,7 @@ namespace EchoesOfReality.Gameplay
 
         private void SendHaptic(float amplitude, float duration)
         {
-            if (_holdingInteractor is XRBaseControllerInteractor controllerInteractor)
+            if (_holdingInteractor is UnityEngine.XR.Interaction.Toolkit.Interactors.XRBaseInputInteractor controllerInteractor)
             {
                 controllerInteractor.SendHapticImpulse(amplitude, duration);
             }
@@ -338,7 +338,7 @@ namespace EchoesOfReality.Gameplay
             {
                 if (!_rigidbody.isKinematic)
                 {
-                    _rigidbody.velocity = Vector3.zero;
+                    _rigidbody.linearVelocity = Vector3.zero;
                     _rigidbody.angularVelocity = Vector3.zero;
                     _rigidbody.isKinematic = true;
                 }

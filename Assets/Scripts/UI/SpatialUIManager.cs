@@ -3,7 +3,7 @@ using EchoesOfReality.Gameplay;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.XR.Interaction.Toolkit;
+
 
 namespace EchoesOfReality.UI
 {
@@ -75,7 +75,7 @@ namespace EchoesOfReality.UI
 
         private void Start()
         {
-            var grab = GetComponentInParent<XRGrabInteractable>();
+            var grab = GetComponentInParent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
             if (grab != null)
             {
                 Vector3 e = grab.transform.eulerAngles;
@@ -298,14 +298,14 @@ namespace EchoesOfReality.UI
         {
             if (timerText == null) return;
             int total = Mathf.CeilToInt(Mathf.Max(0f, remainingSeconds));
-            timerText.SetText("Time: {0:00}:{1:00}", total / 60, total % 60);
+            timerText.SetText("Time: {0:00}:{1:00}", (float)(total / 60), total % 60);
         }
 
         private void HandlePlayerHealthChanged(float current, float max)
         {
             if (playerHpText != null)
             {
-                playerHpText.SetText("HP: {0}/{1}", Mathf.CeilToInt(current), Mathf.CeilToInt(max));
+                playerHpText.SetText("HP: {0}/{1}", Mathf.Ceil(current), Mathf.Ceil(max));
             }
         }
 
@@ -369,7 +369,7 @@ namespace EchoesOfReality.UI
             {
                 if (gameLoopController.GrenadeCount >= gameLoopController.MaxGrenades)
                 {
-                    buyGrenadeLabel.SetText("Grenades: MAX ({0}/{1})", gameLoopController.GrenadeCount, gameLoopController.MaxGrenades);
+                    buyGrenadeLabel.SetText("Grenades: MAX ({0}/{1})", (float)gameLoopController.GrenadeCount, gameLoopController.MaxGrenades);
                 }
                 else
                 {
@@ -390,7 +390,7 @@ namespace EchoesOfReality.UI
             {
                 if (gameLoopController.MedkitCount >= gameLoopController.MaxMedkits)
                 {
-                    buyMedkitLabel.SetText("Medkits: MAX ({0}/{1})", gameLoopController.MedkitCount, gameLoopController.MaxMedkits);
+                    buyMedkitLabel.SetText("Medkits: MAX ({0}/{1})", (float)gameLoopController.MedkitCount, gameLoopController.MaxMedkits);
                 }
                 else
                 {

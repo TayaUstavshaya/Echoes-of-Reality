@@ -12,7 +12,7 @@ namespace EchoesOfReality.Gameplay
     /// Dropping it into the reactor (or touching the active blaster) purchases the upgrade and respawns the next tier.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    [RequireComponent(typeof(XRGrabInteractable))]
+    [RequireComponent(typeof(UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable))]
     public sealed class UpgradeCrystalModule : MonoBehaviour
     {
         [Header("Upgrade Configuration")]
@@ -37,7 +37,7 @@ namespace EchoesOfReality.Gameplay
         [SerializeField] private float rotationSpeed = 42f;
         [SerializeField] private float returnDuration = 0.35f;
 
-        private XRGrabInteractable _grabInteractable;
+        private UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable _grabInteractable;
         private Rigidbody _rigidbody;
         private MaterialPropertyBlock _propBlock;
         private Vector3 _restLocalPosition;
@@ -58,7 +58,7 @@ namespace EchoesOfReality.Gameplay
             _rigidbody.isKinematic = true;
             _rigidbody.useGravity = false;
 
-            _grabInteractable = GetComponent<XRGrabInteractable>();
+            _grabInteractable = GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
             _grabInteractable.throwOnDetach = false;
 
             _propBlock = new MaterialPropertyBlock();
@@ -200,7 +200,7 @@ namespace EchoesOfReality.Gameplay
 
             if (_grabInteractable != null && _grabInteractable.isSelected && _grabInteractable.interactionManager != null)
             {
-                _grabInteractable.interactionManager.CancelInteractableSelection((IXRSelectInteractable)_grabInteractable);
+                _grabInteractable.interactionManager.CancelInteractableSelection((UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable)_grabInteractable);
             }
 
             if (_routine != null)

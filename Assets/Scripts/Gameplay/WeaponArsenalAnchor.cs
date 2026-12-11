@@ -21,7 +21,7 @@ namespace EchoesOfReality.Gameplay
         [Header("Placement & Visibility")]
         [SerializeField] private float defaultDistanceMeters = 1.70f;
         [SerializeField] private float defaultAngleOffsetDeg = 0f;
-        [SerializeField] private XRGrabInteractable standGrabHandle;
+        [SerializeField] private UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable standGrabHandle;
         [SerializeField] private GameObject standContentRoot;
 
         private DataPersistenceService _persistenceService;

@@ -5,7 +5,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
-using UnityEngine.XR.Interaction.Toolkit;
+
 
 namespace EchoesOfReality.EditorTools
 {
@@ -80,7 +80,7 @@ namespace EchoesOfReality.EditorTools
         private static void ConfigureARRoomPlanes()
         {
             Material gridMat = EnsureTransparentGridMaterial();
-            PhysicMaterial bouncyMat = EnsureBouncyPhysicMaterial();
+            PhysicsMaterial bouncyMat = EnsureBouncyPhysicMaterial();
 
             string prefabDir = Path.GetDirectoryName(PlanePrefabPath);
             if (!string.IsNullOrEmpty(prefabDir) && !Directory.Exists(prefabDir))
@@ -168,11 +168,11 @@ namespace EchoesOfReality.EditorTools
             gripGo.transform.SetParent(grenadeGo.transform, false);
             gripGo.transform.localPosition = new Vector3(0f, -0.015f, 0f);
 
-            var grab = grenadeGo.AddComponent<XRGrabInteractable>();
+            var grab = grenadeGo.AddComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
             grab.useDynamicAttach = false;
             grab.attachTransform = gripGo.transform;
             grab.throwOnDetach = false;
-            grab.movementType = XRBaseInteractable.MovementType.Instantaneous;
+            grab.movementType = UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable.MovementType.Instantaneous;
 
             var psGo = new GameObject("BlastParticles");
             psGo.transform.SetParent(grenadeGo.transform, false);
@@ -368,12 +368,12 @@ namespace EchoesOfReality.EditorTools
             return mat;
         }
 
-        private static PhysicMaterial EnsureBouncyPhysicMaterial()
+        private static PhysicsMaterial EnsureBouncyPhysicMaterial()
         {
-            PhysicMaterial pm = AssetDatabase.LoadAssetAtPath<PhysicMaterial>(PhysicMatPath);
+            PhysicsMaterial pm = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(PhysicMatPath);
             if (pm == null)
             {
-                pm = new PhysicMaterial("RoomSurfaceBouncy");
+                pm = new PhysicsMaterial("RoomSurfaceBouncy");
                 string dir = Path.GetDirectoryName(PhysicMatPath);
                 if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 AssetDatabase.CreateAsset(pm, PhysicMatPath);
@@ -382,7 +382,7 @@ namespace EchoesOfReality.EditorTools
             pm.bounciness = 0.58f;
             pm.dynamicFriction = 0.35f;
             pm.staticFriction = 0.35f;
-            pm.bounceCombine = PhysicMaterialCombine.Maximum;
+            pm.bounceCombine = PhysicsMaterialCombine.Maximum;
             EditorUtility.SetDirty(pm);
             return pm;
         }

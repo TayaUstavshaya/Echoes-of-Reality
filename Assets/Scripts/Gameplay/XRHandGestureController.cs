@@ -24,8 +24,8 @@ namespace EchoesOfReality.Gameplay
         [Header("Controllers & Hand Animators")]
         [SerializeField] private ActionBasedController leftController;
         [SerializeField] private ActionBasedController rightController;
-        [SerializeField] private XRRayInteractor leftRayInteractor;
-        [SerializeField] private XRRayInteractor rightRayInteractor;
+        [SerializeField] private UnityEngine.XR.Interaction.Toolkit.Interactors.XRRayInteractor leftRayInteractor;
+        [SerializeField] private UnityEngine.XR.Interaction.Toolkit.Interactors.XRRayInteractor rightRayInteractor;
         [SerializeField] private HandAnimatorController leftHandAnimator;
         [SerializeField] private HandAnimatorController rightHandAnimator;
 
@@ -69,8 +69,8 @@ namespace EchoesOfReality.Gameplay
         private bool _rightFist;
         private float _leftNextUiClickTime;
         private float _rightNextUiClickTime;
-        private IXRSelectInteractable _leftManualGrabbed;
-        private IXRSelectInteractable _rightManualGrabbed;
+        private UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable _leftManualGrabbed;
+        private UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable _rightManualGrabbed;
         private Slider _leftActiveSlider;
         private Slider _rightActiveSlider;
 
@@ -252,11 +252,11 @@ namespace EchoesOfReality.Gameplay
             }
             if (leftRayInteractor == null && leftRoot != null)
             {
-                leftRayInteractor = leftRoot.GetComponentInChildren<XRRayInteractor>(true);
+                leftRayInteractor = leftRoot.GetComponentInChildren<UnityEngine.XR.Interaction.Toolkit.Interactors.XRRayInteractor>(true);
             }
             if (rightRayInteractor == null && rightRoot != null)
             {
-                rightRayInteractor = rightRoot.GetComponentInChildren<XRRayInteractor>(true);
+                rightRayInteractor = rightRoot.GetComponentInChildren<UnityEngine.XR.Interaction.Toolkit.Interactors.XRRayInteractor>(true);
             }
             if (leftHandAnimator == null && leftRoot != null)
             {
@@ -435,12 +435,12 @@ namespace EchoesOfReality.Gameplay
         private void ProcessPinchUIAndGrab(
             XRHand hand,
             ActionBasedController controller,
-            XRRayInteractor rayInteractor,
+            UnityEngine.XR.Interaction.Toolkit.Interactors.XRRayInteractor rayInteractor,
             bool blockGrabAndWorldClick,
             ref bool isPinching,
             ref bool isFist,
             ref float nextUiClickTime,
-            ref IXRSelectInteractable manualGrabbed,
+            ref UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable manualGrabbed,
             ref Slider activeSlider,
             out bool pinchDown,
             out bool hoveringUi)
@@ -512,27 +512,27 @@ namespace EchoesOfReality.Gameplay
                 rayInteractor != null &&
                 rayInteractor.interactionManager != null)
             {
-                IXRSelectInteractable target = FindProximityInteractable(hand, controller);
+                UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable target = FindProximityInteractable(hand, controller);
                 if (target == null &&
                     rayInteractor.TryGetCurrent3DRaycastHit(out RaycastHit hit) &&
                     hit.collider != null)
                 {
-                    XRBaseInteractable baseInteractable = hit.collider.GetComponentInParent<XRBaseInteractable>();
+                    UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable baseInteractable = hit.collider.GetComponentInParent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable>();
                     if (IsGrabbableInteractable(baseInteractable))
                     {
-                        target = (IXRSelectInteractable)baseInteractable;
+                        target = (UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable)baseInteractable;
                     }
                 }
 
                 if (target != null)
                 {
-                    rayInteractor.interactionManager.SelectEnter((IXRSelectInteractor)rayInteractor, target);
+                    rayInteractor.interactionManager.SelectEnter((UnityEngine.XR.Interaction.Toolkit.Interactors.IXRSelectInteractor)rayInteractor, target);
                     manualGrabbed = target;
                 }
             }
         }
 
-        private IXRSelectInteractable FindProximityInteractable(XRHand hand, ActionBasedController controller)
+        private UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable FindProximityInteractable(XRHand hand, ActionBasedController controller)
         {
             Vector3 palmWorldPos;
             if (_recognizer.TryGetPalmPose(hand, out Pose palmPose))
@@ -557,7 +557,7 @@ namespace EchoesOfReality.Gameplay
                 ~0,
                 QueryTriggerInteraction.Collide);
 
-            IXRSelectInteractable bestTarget = null;
+            UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable bestTarget = null;
             float bestScore = float.MaxValue;
 
             for (int i = 0; i < hitCount; i++)
@@ -565,7 +565,7 @@ namespace EchoesOfReality.Gameplay
                 Collider col = _proximityGrabBuffer[i];
                 if (col == null) continue;
 
-                XRBaseInteractable candidate = col.GetComponentInParent<XRBaseInteractable>();
+                UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable candidate = col.GetComponentInParent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable>();
                 if (!IsGrabbableInteractable(candidate)) continue;
                 if (IsSpatialUiInteractable(candidate)) continue;
 
@@ -579,23 +579,23 @@ namespace EchoesOfReality.Gameplay
                 if (score < bestScore)
                 {
                     bestScore = score;
-                    bestTarget = (IXRSelectInteractable)candidate;
+                    bestTarget = (UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable)candidate;
                 }
             }
 
             return bestTarget;
         }
 
-        private static bool IsGrabbableInteractable(XRBaseInteractable interactable)
+        private static bool IsGrabbableInteractable(UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable interactable)
         {
             return interactable != null &&
                    interactable.enabled &&
                    interactable.gameObject.activeInHierarchy &&
                    !interactable.isSelected &&
-                   interactable is IXRSelectInteractable;
+                   interactable is UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable;
         }
 
-        private static bool IsSpatialUiInteractable(XRBaseInteractable interactable)
+        private static bool IsSpatialUiInteractable(UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable interactable)
         {
             if (interactable == null) return false;
             return interactable.GetComponentInChildren<Canvas>(true) != null ||
@@ -633,7 +633,7 @@ namespace EchoesOfReality.Gameplay
             slider.normalizedValue = Mathf.Clamp01(normalized);
         }
 
-        private static void ReleaseManualGrab(XRRayInteractor rayInteractor, ref IXRSelectInteractable manualGrabbed)
+        private static void ReleaseManualGrab(UnityEngine.XR.Interaction.Toolkit.Interactors.XRRayInteractor rayInteractor, ref UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable manualGrabbed)
         {
             if (manualGrabbed == null) return;
 
@@ -641,7 +641,7 @@ namespace EchoesOfReality.Gameplay
                 rayInteractor.interactionManager != null &&
                 rayInteractor.IsSelecting(manualGrabbed))
             {
-                rayInteractor.interactionManager.SelectExit((IXRSelectInteractor)rayInteractor, manualGrabbed);
+                rayInteractor.interactionManager.SelectExit((UnityEngine.XR.Interaction.Toolkit.Interactors.IXRSelectInteractor)rayInteractor, manualGrabbed);
             }
 
             manualGrabbed = null;
