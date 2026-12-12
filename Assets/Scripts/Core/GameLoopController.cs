@@ -85,6 +85,7 @@ namespace EchoesOfReality.Core
         public event Action<float> OnTimerChanged;
         public event Action<float, float> OnPlayerHealthChanged;
         public event Action<Vector3> OnPlayerDamagedFrom;
+        public event Action<float> OnPlayerHealed;
         public event Action<bool> OnShieldChanged;
         public event Action<int, float> OnComboChanged;
         public event Action<int> OnScoreChanged;
@@ -105,6 +106,7 @@ namespace EchoesOfReality.Core
             if (anchorController == null) anchorController = FindObjectOfType<MRSessionAnchorController>(true);
             _persistenceService = new DataPersistenceService(Application.persistentDataPath);
             _playerStats = _persistenceService.LoadStats();
+            GameLocalization.SetLanguageByCode(_playerStats.languageCode);
             _session = new GameSessionLogic(progression);
 
             _session.StateChanged += HandleStateChanged;
@@ -336,7 +338,17 @@ namespace EchoesOfReality.Core
         public void GrantShield() => _session?.GrantShield();
 
         /// <summary>Restores player health/anchor integrity.</summary>
-        public void RepairPlayer(float amount) => _session?.HealPlayer(amount);
+        public void RepairPlayer(float amount)
+        {
+            if (_session == null) return;
+            float before = _session.CurrentPlayerHP;
+            _session.HealPlayer(amount);
+            float delta = _session.CurrentPlayerHP - before;
+            if (delta > 0.01f)
+            {
+                OnPlayerHealed?.Invoke(delta);
+            }
+        }
 
         private void StopComboTimeoutCoroutine()
         {
@@ -431,8 +443,17 @@ namespace EchoesOfReality.Core
         public bool UseMedkit()
         {
             if (_session == null) return false;
+            float before = _session.CurrentPlayerHP;
             bool used = _session.ConsumeMedkit();
-            if (used) PlayUiSfx(waveClearSfx != null ? waveClearSfx : clickSfx);
+            if (used)
+            {
+                PlayUiSfx(waveClearSfx != null ? waveClearSfx : clickSfx);
+                float delta = _session.CurrentPlayerHP - before;
+                if (delta > 0.01f)
+                {
+                    OnPlayerHealed?.Invoke(delta);
+                }
+            }
             return used;
         }
 
@@ -511,6 +532,30 @@ namespace EchoesOfReality.Core
             _playerStats.laserIntensity = Mathf.Clamp(laserIntensity, 0.25f, 2.0f);
 
             ApplyAudioAndLaserSettings(_playerStats);
+            PersistenceService.SaveStats(_playerStats);
+            OnStatsUpdated?.Invoke(_playerStats);
+        }
+
+        /// <summary>
+        /// Updates the display language, persists it to player stats, and broadcasts the change.
+        /// </summary>
+        public void SetLanguage(GameLanguage language)
+        {
+            GameLocalization.SetLanguage(language);
+            _playerStats.languageCode = GameLocalization.LanguageCode;
+            PlayUiSfx(clickSfx);
+            PersistenceService.SaveStats(_playerStats);
+            OnStatsUpdated?.Invoke(_playerStats);
+        }
+
+        /// <summary>
+        /// Toggles between English and Russian display languages and saves the selection.
+        /// </summary>
+        public void ToggleLanguage()
+        {
+            GameLanguage next = GameLocalization.ToggleLanguage();
+            _playerStats.languageCode = GameLocalization.LanguageCode;
+            PlayUiSfx(clickSfx);
             PersistenceService.SaveStats(_playerStats);
             OnStatsUpdated?.Invoke(_playerStats);
         }
@@ -680,7 +725,8 @@ namespace EchoesOfReality.Core
             {
                 weaponRack.ApplyUpgradeMultipliers(
                     progression.GetDamageMultiplier(_session.DamageLevel),
-                    progression.GetCooldownMultiplier(_session.CooldownLevel)
+                    progression.GetCooldownMultiplier(_session.CooldownLevel),
+                    progression.GetCoolingMultiplier(_session.HeatCapacityLevel)
                 );
             }
 

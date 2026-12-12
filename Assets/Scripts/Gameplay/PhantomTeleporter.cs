@@ -45,6 +45,10 @@ namespace EchoesOfReality.Gameplay
         [SerializeField] private AudioClip revealPingClip;
         [SerializeField] private AudioClip teleportPulseClip;
         [SerializeField] private AudioClip destroyClip;
+        [SerializeField] private AudioClip hiddenAmbientLoopClip;
+
+        private AudioSource _hiddenHumSource;
+        private bool _humPausedByCombat;
 
         private const float DefaultRevealDuration = 25f;
         private const float RevealStepSeconds = 0.1f;
@@ -112,12 +116,15 @@ namespace EchoesOfReality.Gameplay
             _stasisCoroutine = null;
             _stasisSpeedMultiplier = 1f;
             _isStasisLocked = false;
+            HiddenAnomalyHumHelper.Stop(_hiddenHumSource, ref _humPausedByCombat);
             if (targetRenderer != null) targetRenderer.SetPropertyBlock(null);
         }
 
         private void Update()
         {
-            if (EchoesOfReality.Core.GameLoopController.IsCombatPaused) return;
+            bool paused = EchoesOfReality.Core.GameLoopController.IsCombatPaused;
+            HiddenAnomalyHumHelper.SyncPause(_hiddenHumSource, IsRevealed, paused, ref _humPausedByCombat);
+            if (paused) return;
             _stasisPhase += Time.deltaTime * driftFrequency * _stasisSpeedMultiplier;
             float yOffset = Mathf.Sin(_stasisPhase + _driftPhase) * driftAmplitude;
             Vector3 pos = _basePosition;
@@ -175,6 +182,7 @@ namespace EchoesOfReality.Gameplay
             bool permanent = duration <= 0f;
 
             IsRevealed = true;
+            HiddenAnomalyHumHelper.Stop(_hiddenHumSource, ref _humPausedByCombat);
             if (targetRenderer != null && revealedMaterial != null) targetRenderer.sharedMaterial = revealedMaterial;
             if (healthBarCanvas != null) healthBarCanvas.gameObject.SetActive(true);
             UpdateHealthBarVisual();
@@ -344,6 +352,12 @@ namespace EchoesOfReality.Gameplay
             _permanentReveal = false;
             if (targetRenderer != null && hiddenMaterial != null) targetRenderer.sharedMaterial = hiddenMaterial;
             if (healthBarCanvas != null) healthBarCanvas.gameObject.SetActive(false);
+            HiddenAnomalyHumHelper.PlayIfHidden(
+                transform,
+                hiddenAmbientLoopClip,
+                EchoesOfReality.Core.GameLoopController.IsCombatPaused,
+                ref _hiddenHumSource,
+                ref _humPausedByCombat);
         }
 
         private void UpdateHealthBarVisual()
@@ -360,6 +374,7 @@ namespace EchoesOfReality.Gameplay
             _revealCoroutine = null;
             _blinkCoroutine = null;
             _attackCoroutine = null;
+            HiddenAnomalyHumHelper.Stop(_hiddenHumSource, ref _humPausedByCombat);
 
             if (healthBarCanvas != null) healthBarCanvas.gameObject.SetActive(false);
 

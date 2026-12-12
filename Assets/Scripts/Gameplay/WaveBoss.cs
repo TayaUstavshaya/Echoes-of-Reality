@@ -42,6 +42,11 @@ namespace EchoesOfReality.Gameplay
         [SerializeField] private AudioClip revealPingClip;
         [SerializeField] private AudioClip hitClip;
         [SerializeField] private AudioClip destroyClip;
+        [SerializeField] private AudioClip hiddenAmbientLoopClip;
+
+        private AudioSource _hiddenHumSource;
+        private bool _humPausedByCombat;
+        private Action<Vector3, float> _projectileAttackCallback;
 
         private const float DefaultRevealDuration = 25f;
         private const float RevealStepSeconds = 0.1f;
@@ -106,12 +111,15 @@ namespace EchoesOfReality.Gameplay
             _attackCoroutine = null;
             _stasisCoroutine = null;
             _stasisSpeedMultiplier = 1f;
+            HiddenAnomalyHumHelper.Stop(_hiddenHumSource, ref _humPausedByCombat);
             if (targetRenderer != null) targetRenderer.SetPropertyBlock(null);
         }
 
         private void Update()
         {
-            if (EchoesOfReality.Core.GameLoopController.IsCombatPaused) return;
+            bool paused = EchoesOfReality.Core.GameLoopController.IsCombatPaused;
+            HiddenAnomalyHumHelper.SyncPause(_hiddenHumSource, IsRevealed, paused, ref _humPausedByCombat);
+            if (paused) return;
             _stasisPhase += Time.deltaTime * driftFrequency * _stasisSpeedMultiplier;
             float yOffset = Mathf.Sin(_stasisPhase) * driftAmplitude;
             Vector3 pos = _basePosition;
@@ -212,6 +220,9 @@ namespace EchoesOfReality.Gameplay
             }
         }
 
+        /// <summary>Assigns an optional projectile launcher used to fire dodgeable energy orbs toward the player.</summary>
+        public void SetProjectileLauncher(Action<Vector3, float> launcher) => _projectileAttackCallback = launcher;
+
         /// <inheritdoc />
         public void Reveal(float duration)
         {
@@ -219,6 +230,7 @@ namespace EchoesOfReality.Gameplay
             bool permanent = duration <= 0f;
 
             IsRevealed = true;
+            HiddenAnomalyHumHelper.Stop(_hiddenHumSource, ref _humPausedByCombat);
             if (targetRenderer != null && revealedMaterial != null) targetRenderer.sharedMaterial = revealedMaterial;
             if (healthBarCanvas != null) healthBarCanvas.gameObject.SetActive(true);
             SyncCoresReveal(true);
@@ -316,7 +328,14 @@ namespace EchoesOfReality.Gameplay
                 yield return _cachedAttackWait;
                 if (CurrentHP > 0f && !EchoesOfReality.Core.GameLoopController.IsCombatPaused)
                 {
-                    _attackPlayerCallback?.Invoke(attackDamage, transform.position);
+                    if (_projectileAttackCallback != null)
+                    {
+                        _projectileAttackCallback.Invoke(transform.position, attackDamage);
+                    }
+                    else
+                    {
+                        _attackPlayerCallback?.Invoke(attackDamage, transform.position);
+                    }
                 }
             }
         }
@@ -328,6 +347,12 @@ namespace EchoesOfReality.Gameplay
             if (targetRenderer != null && hiddenMaterial != null) targetRenderer.sharedMaterial = hiddenMaterial;
             if (healthBarCanvas != null) healthBarCanvas.gameObject.SetActive(false);
             SyncCoresReveal(false);
+            HiddenAnomalyHumHelper.PlayIfHidden(
+                transform,
+                hiddenAmbientLoopClip,
+                EchoesOfReality.Core.GameLoopController.IsCombatPaused,
+                ref _hiddenHumSource,
+                ref _humPausedByCombat);
         }
 
         private void UpdateHealthBarVisual()
@@ -343,6 +368,7 @@ namespace EchoesOfReality.Gameplay
             StopAllCoroutines();
             _revealCoroutine = null;
             _attackCoroutine = null;
+            HiddenAnomalyHumHelper.Stop(_hiddenHumSource, ref _humPausedByCombat);
 
             if (healthBarCanvas != null) healthBarCanvas.gameObject.SetActive(false);
             if (shieldVisual != null) shieldVisual.SetActive(false);

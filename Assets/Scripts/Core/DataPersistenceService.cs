@@ -20,6 +20,7 @@ namespace EchoesOfReality.Core
         public float bgmVolume;
         public float sfxVolume;
         public float laserIntensity;
+        public string languageCode;
         public Dictionary<int, float> bestTimeSeconds;
 
         /// <summary>
@@ -34,6 +35,7 @@ namespace EchoesOfReality.Core
                 bgmVolume = 0.7f,
                 sfxVolume = 0.85f,
                 laserIntensity = 1.0f,
+                languageCode = "en",
                 bestTimeSeconds = new Dictionary<int, float>()
             };
         }
@@ -236,6 +238,11 @@ namespace EchoesOfReality.Core
                 if (loaded.bestTimeSeconds == null)
                 {
                     loaded.bestTimeSeconds = new Dictionary<int, float>();
+                }
+
+                if (string.IsNullOrEmpty(loaded.languageCode))
+                {
+                    loaded.languageCode = "en";
                 }
 
                 return loaded;

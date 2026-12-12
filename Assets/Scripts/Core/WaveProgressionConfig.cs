@@ -120,6 +120,8 @@ namespace EchoesOfReality.Core
         public readonly float HeatPerShot;
         public readonly float MaxRange;
         public readonly Color BeamColor;
+        public readonly string RoleSummary;
+        public readonly string SpecialTrait;
 
         public WeaponDefinition(
             WeaponType type,
@@ -130,6 +132,21 @@ namespace EchoesOfReality.Core
             float heatPerShot,
             float maxRange,
             Color beamColor)
+            : this(type, displayName, shardCost, baseDamage, baseCooldown, heatPerShot, maxRange, beamColor, string.Empty, string.Empty)
+        {
+        }
+
+        public WeaponDefinition(
+            WeaponType type,
+            string displayName,
+            int shardCost,
+            float baseDamage,
+            float baseCooldown,
+            float heatPerShot,
+            float maxRange,
+            Color beamColor,
+            string roleSummary,
+            string specialTrait)
         {
             Type = type;
             DisplayName = displayName;
@@ -139,6 +156,8 @@ namespace EchoesOfReality.Core
             HeatPerShot = heatPerShot;
             MaxRange = maxRange;
             BeamColor = beamColor;
+            RoleSummary = roleSummary ?? string.Empty;
+            SpecialTrait = specialTrait ?? string.Empty;
         }
     }
 
@@ -157,7 +176,9 @@ namespace EchoesOfReality.Core
                 0.24f,
                 16f,
                 22f,
-                new Color(0.15f, 0.95f, 1.0f, 1.0f)),
+                new Color(0.15f, 0.95f, 1.0f, 1.0f),
+                "Balanced semi-auto sidearm",
+                "Reliable"),
             new WeaponDefinition(
                 WeaponType.RapidRepeater,
                 "Rapid Repeater",
@@ -166,7 +187,9 @@ namespace EchoesOfReality.Core
                 0.11f,
                 8f,
                 20f,
-                new Color(0.20f, 1.0f, 0.45f, 1.0f)),
+                new Color(0.20f, 1.0f, 0.45f, 1.0f),
+                "Full-auto SMG - hold trigger to spray",
+                "AUTO / Low Heat"),
             new WeaponDefinition(
                 WeaponType.HeavyRailBlaster,
                 "Rail Blaster",
@@ -175,7 +198,9 @@ namespace EchoesOfReality.Core
                 0.50f,
                 32f,
                 28f,
-                new Color(1.0f, 0.30f, 0.85f, 1.0f)),
+                new Color(1.0f, 0.30f, 0.85f, 1.0f),
+                "High-power railgun - massive burst DMG",
+                "28m / Sniper"),
             new WeaponDefinition(
                 WeaponType.PlasmaShotgun,
                 "Plasma Shotgun",
@@ -184,7 +209,9 @@ namespace EchoesOfReality.Core
                 0.48f,
                 24f,
                 16f,
-                new Color(1.0f, 0.55f, 0.10f, 1.0f)),
+                new Color(1.0f, 0.55f, 0.10f, 1.0f),
+                "6-pellet plasma spread - shreds close",
+                "6x14 Spread"),
             new WeaponDefinition(
                 WeaponType.StasisBeam,
                 "Stasis Beam",
@@ -193,7 +220,9 @@ namespace EchoesOfReality.Core
                 0.20f,
                 12f,
                 22f,
-                new Color(0.35f, 0.85f, 1.0f, 1.0f))
+                new Color(0.35f, 0.85f, 1.0f, 1.0f),
+                "Auto cryo beam - slows ghosts 3.0s",
+                "AUTO / 3s Slow")
         };
 
         /// <summary>
@@ -255,6 +284,7 @@ namespace EchoesOfReality.Core
 
         public float GetDamageMultiplier(int level) => 1f + Mathf.Max(0, level) * 0.35f;
         public float GetCooldownMultiplier(int level) => Mathf.Max(0.45f, 1f - Mathf.Max(0, level) * 0.10f);
+        public float GetCoolingMultiplier(int level) => 1f + Mathf.Max(0, level) * 0.25f;
 
         public float GetDamage(int level) => baseBlasterDamage + Mathf.Max(0, level) * damagePerLevel;
         public float GetFireCooldown(int level) =>

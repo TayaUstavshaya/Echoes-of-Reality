@@ -29,6 +29,8 @@ namespace EchoesOfReality.Gameplay
         [SerializeField] private MRSessionAnchorController anchorController;
         [SerializeField] private GameLoopController gameLoopController;
         [SerializeField] private PowerUpPoolSpawner powerUpSpawner;
+        [SerializeField] private EnemyProjectilePool projectilePool;
+        [SerializeField] private SpawnRiftPortalPool spawnRiftPool;
 
         private ObjectPool<PhantomAnomaly> _phantomPool;
         private ObjectPool<PhantomAnomaly> _wraithPool;
@@ -49,6 +51,9 @@ namespace EchoesOfReality.Gameplay
             {
                 mainCameraTransform = Camera.main.transform;
             }
+
+            if (projectilePool == null) projectilePool = FindFirstObjectByType<EnemyProjectilePool>(FindObjectsInactive.Include);
+            if (spawnRiftPool == null) spawnRiftPool = FindFirstObjectByType<SpawnRiftPortalPool>(FindObjectsInactive.Include);
 
             _phantomPool = CreatePool(anomalyPrefab);
             _wraithPool = CreatePool(wraithPrefab != null ? wraithPrefab : anomalyPrefab);
@@ -178,27 +183,43 @@ namespace EchoesOfReality.Gameplay
             {
                 _activeBossInstance.gameObject.SetActive(false);
             }
+
+            projectilePool?.DespawnAllActive();
+            spawnRiftPool?.DespawnAllActive();
         }
 
         private void SpawnRegular(ObjectPool<PhantomAnomaly> pool, float hp)
         {
+            Vector3 spawnPos = ComputeSafeSpawnPosition();
             PhantomAnomaly instance = pool.Get();
             instance.Initialize(
-                ComputeSafeSpawnPosition(),
+                spawnPos,
                 hp,
                 mainCameraTransform,
                 HandleAnomalyReward,
                 HandlePlayerAttacked,
                 ReleaseAnomaly
             );
+            instance.SetProjectileLauncher(
+                instance.Archetype == AnomalyArchetype.Banshee && projectilePool != null
+                    ? LaunchBansheeProjectile
+                    : (Action<Vector3, float>)null);
             _activeAnomalies.Add(instance);
+
+            Color riftColor = instance.Archetype == AnomalyArchetype.Banshee
+                ? new Color(1.0f, 0.25f, 0.48f, 1f)
+                : (instance.Archetype == AnomalyArchetype.Wraith
+                    ? new Color(0.66f, 0.28f, 1.0f, 1f)
+                    : new Color(0.16f, 0.94f, 1.0f, 1f));
+            spawnRiftPool?.PlaySpawnRift(spawnPos, instance.transform, riftColor, 1.0f);
         }
 
         private void SpawnTeleporter(float hp)
         {
+            Vector3 spawnPos = ComputeSafeSpawnPosition();
             PhantomTeleporter tp = _teleporterPool.Get();
             tp.Initialize(
-                ComputeSafeSpawnPosition(),
+                spawnPos,
                 hp * 1.15f,
                 mainCameraTransform,
                 GetFloorY,
@@ -207,6 +228,7 @@ namespace EchoesOfReality.Gameplay
                 ReleaseTeleporter
             );
             _activeTeleporters.Add(tp);
+            spawnRiftPool?.PlaySpawnRift(spawnPos, tp.transform, new Color(0.92f, 0.28f, 1.0f, 1f), 1.05f);
         }
 
         private void SpawnBoss(float hpScale)
@@ -235,6 +257,32 @@ namespace EchoesOfReality.Gameplay
                 HandlePlayerAttacked,
                 HandleBossDefeated
             );
+            _activeBossInstance.SetProjectileLauncher(projectilePool != null ? LaunchBossProjectile : (Action<Vector3, float>)null);
+            spawnRiftPool?.PlaySpawnRift(bossPos, _activeBossInstance.transform, new Color(1.0f, 0.65f, 0.14f, 1f), 1.75f);
+        }
+
+        private void LaunchBansheeProjectile(Vector3 origin, float damage)
+        {
+            if (projectilePool != null)
+            {
+                projectilePool.LaunchProjectile(origin, mainCameraTransform, 1.65f, damage, HandlePlayerAttacked);
+            }
+            else
+            {
+                HandlePlayerAttacked(damage, origin);
+            }
+        }
+
+        private void LaunchBossProjectile(Vector3 origin, float damage)
+        {
+            if (projectilePool != null)
+            {
+                projectilePool.LaunchProjectile(origin, mainCameraTransform, 1.95f, damage, HandlePlayerAttacked);
+            }
+            else
+            {
+                HandlePlayerAttacked(damage, origin);
+            }
         }
 
         private float GetFloorY() => anchorController != null ? anchorController.FloorY : 0f;

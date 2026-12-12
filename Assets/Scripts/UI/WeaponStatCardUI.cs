@@ -20,13 +20,17 @@ namespace EchoesOfReality.UI
         [Header("Text Elements")]
         [SerializeField] private TMP_Text weaponNameText;
         [SerializeField] private TMP_Text levelText;
+        [SerializeField] private TMP_Text roleDescriptionText;
         [SerializeField] private TMP_Text statusText;
 
         [Header("Stat Fill Bars")]
         [SerializeField] private Image damageFillBar;
+        [SerializeField] private TMP_Text damageValueText;
         [SerializeField] private Image fireRateFillBar;
+        [SerializeField] private TMP_Text fireRateValueText;
         [SerializeField] private Image coolingEffectFillBar;
         [SerializeField] private TMP_Text coolingEffectLabel;
+        [SerializeField] private TMP_Text coolingValueText;
 
         [Header("Action Button")]
         [SerializeField] private Button actionButton;
@@ -70,11 +74,14 @@ namespace EchoesOfReality.UI
                 actionButton.onClick.AddListener(OnActionButtonClicked);
             }
 
+            GameLocalization.OnLanguageChanged += HandleLanguageChanged;
             RefreshCard();
         }
 
         private void OnDisable()
         {
+            GameLocalization.OnLanguageChanged -= HandleLanguageChanged;
+
             if (gameLoopController != null)
             {
                 gameLoopController.OnWeaponsChanged -= RefreshCard;
@@ -151,14 +158,22 @@ namespace EchoesOfReality.UI
 
             if (weaponNameText != null)
             {
-                weaponNameText.text = def.DisplayName;
+                weaponNameText.text = GameLocalization.GetWeaponName(weaponType);
                 weaponNameText.color = def.BeamColor;
             }
 
             if (levelText != null)
             {
-                levelText.SetText("LVL {0}", displayLevel);
+                levelText.SetText(GameLocalization.IsRussian ? "УР. {0}" : "LVL {0}", displayLevel);
             }
+
+            if (roleDescriptionText != null)
+            {
+                roleDescriptionText.text = GameLocalization.GetWeaponRoleSummary(weaponType);
+            }
+
+            UpdateRowLabel("Damage_Label", GameLocalization.T("Damage", "Урон"));
+            UpdateRowLabel("Fire Rate_Label", GameLocalization.T("Fire Rate", "Скорость"));
 
             float dmgMult = 1f + dmgLevel * 0.18f;
             float effectiveDmg = weaponType == WeaponType.PlasmaShotgun
@@ -168,6 +183,18 @@ namespace EchoesOfReality.UI
             {
                 damageFillBar.fillAmount = Mathf.Clamp01(effectiveDmg / 95f);
             }
+            if (damageValueText != null)
+            {
+                if (weaponType == WeaponType.PlasmaShotgun)
+                {
+                    int pelletDmg = Mathf.RoundToInt(def.BaseDamage * dmgMult);
+                    damageValueText.SetText("6x{0}", pelletDmg);
+                }
+                else
+                {
+                    damageValueText.SetText(GameLocalization.IsRussian ? "{0} УРН" : "{0} DMG", Mathf.RoundToInt(effectiveDmg));
+                }
+            }
 
             float effectiveCooldown = Mathf.Max(0.05f, def.BaseCooldown * (1f - cdLevel * 0.08f));
             if (fireRateFillBar != null)
@@ -175,18 +202,28 @@ namespace EchoesOfReality.UI
                 // Normalize fire rate: 0.10s -> 1.0, 0.55s -> ~0.2
                 fireRateFillBar.fillAmount = Mathf.Clamp01(0.11f / effectiveCooldown);
             }
+            if (fireRateValueText != null)
+            {
+                float shotsPerSec = 1f / effectiveCooldown;
+                bool isAuto = weaponType == WeaponType.RapidRepeater || weaponType == WeaponType.StasisBeam;
+                string perSec = GameLocalization.T("/s", "/с");
+                string autoTag = GameLocalization.T(" AUTO", " АВТО");
+                fireRateValueText.text = isAuto ? $"{shotsPerSec:F1}{perSec}{autoTag}" : $"{shotsPerSec:F1}{perSec}";
+            }
 
             if (coolingEffectFillBar != null)
             {
                 if (weaponType == WeaponType.StasisBeam)
                 {
                     coolingEffectFillBar.fillAmount = 0.90f; // 3.0s stasis slow effect
-                    if (coolingEffectLabel != null) coolingEffectLabel.text = "Effect: 3.0s Stasis";
+                    if (coolingEffectLabel != null) coolingEffectLabel.text = GameLocalization.T("Effect: Slow", "Эффект: Стазис");
+                    if (coolingValueText != null) coolingValueText.text = GameLocalization.T("3.0s Slow", "3.0с замедл.");
                 }
                 else
                 {
                     coolingEffectFillBar.fillAmount = Mathf.Clamp01(1f - (def.HeatPerShot / 40f));
-                    if (coolingEffectLabel != null) coolingEffectLabel.text = "Cooling";
+                    if (coolingEffectLabel != null) coolingEffectLabel.text = GameLocalization.T("Cooling", "Охлаждение");
+                    if (coolingValueText != null) coolingValueText.text = GameLocalization.GetWeaponSpecialTrait(weaponType);
                 }
             }
 
@@ -197,12 +234,16 @@ namespace EchoesOfReality.UI
             {
                 if (owned)
                 {
-                    statusText.text = equipped ? "EQUIPPED" : "OWNED";
+                    statusText.text = equipped
+                        ? GameLocalization.T("EQUIPPED", "В РУКАХ")
+                        : GameLocalization.T("OWNED", "ОТКРЫТО");
                     statusText.color = new Color(0.25f, 1f, 0.55f);
                 }
                 else
                 {
-                    statusText.text = $"COST: {def.ShardCost} SHARDS";
+                    statusText.text = GameLocalization.IsRussian
+                        ? $"ЦЕНА: {def.ShardCost} ОСК."
+                        : $"COST: {def.ShardCost} SHARDS";
                     statusText.color = new Color(1f, 0.82f, 0.25f);
                 }
             }
@@ -219,15 +260,29 @@ namespace EchoesOfReality.UI
             {
                 if (owned)
                 {
-                    actionButtonLabel.text = equipped ? "EQUIPPED" : "EQUIP";
+                    actionButtonLabel.text = equipped
+                        ? GameLocalization.T("EQUIPPED", "В РУКАХ")
+                        : GameLocalization.T("EQUIP", "ВЗЯТЬ");
                 }
                 else
                 {
-                    actionButtonLabel.text = $"BUY ({def.ShardCost})";
+                    actionButtonLabel.text = GameLocalization.IsRussian
+                        ? $"КУПИТЬ ({def.ShardCost})"
+                        : $"BUY ({def.ShardCost})";
                 }
             }
 
             SetHighlighted(_isHighlighted);
+        }
+
+        private void HandleLanguageChanged(GameLanguage _) => RefreshCard();
+
+        private void UpdateRowLabel(string childName, string labelText)
+        {
+            Transform child = transform.Find(childName);
+            if (child == null) return;
+            TMP_Text tmp = child.GetComponent<TMP_Text>();
+            if (tmp != null) tmp.text = labelText;
         }
 
         private void OnActionButtonClicked()

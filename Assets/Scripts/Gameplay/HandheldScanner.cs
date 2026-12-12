@@ -50,6 +50,7 @@ namespace EchoesOfReality.Gameplay
         public bool IsHeld => _isHeld;
         public bool IsReady => !_onCooldown;
         public event Action<bool> CooldownStateChanged;
+        public event Action ScanTriggered;
 
         private void Awake()
         {
@@ -190,6 +191,7 @@ namespace EchoesOfReality.Gameplay
             }
 
             RoomSurfacePulseEffect.TriggerGlobalPulse();
+            ScanTriggered?.Invoke();
 
             int count = Physics.OverlapSphereNonAlloc(
                 transform.position, scanRadius, _overlapBuffer, anomalyLayerMask, QueryTriggerInteraction.Collide);

@@ -1,5 +1,6 @@
 using System.Collections;
 using EchoesOfReality.Core;
+using EchoesOfReality.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit;
@@ -64,8 +65,13 @@ namespace EchoesOfReality.Gameplay
         private bool _isHeld;
         private bool _combatActive = true;
 
+        private static readonly int BaseColorShaderId = Shader.PropertyToID("_BaseColor");
+        private static readonly int EmissionColorShaderId = Shader.PropertyToID("_EmissionColor");
+
         private float _baseDamage;
         private float _baseCooldown;
+        private float _baseHeatCapacity;
+        private float _baseCoolRate;
         private float _currentHeat;
         private float _laserIntensity = 1.0f;
         private bool _isOverheated;
@@ -84,9 +90,19 @@ namespace EchoesOfReality.Gameplay
         private Coroutine _heatCoolCoroutine;
         private Coroutine _returnToRackCoroutine;
         private Coroutine _coolingBuffCoroutine;
+        private Coroutine _recoilCoroutine;
+        private Transform _modelTransform;
+        private Vector3 _modelRestLocalPos;
+        private Quaternion _modelRestLocalRot = Quaternion.identity;
+        private Renderer _glowRenderer;
+        private int _glowMatIndex = -1;
+        private Color _glowBaseColor = new Color(0.15f, 0.95f, 1f, 1f);
+        private Color _glowEmissionColor = new Color(0.15f, 0.95f, 1f, 1f) * 2.4f;
+        private MaterialPropertyBlock _heatPropBlock;
         private LineRenderer[] _shotgunTracers;
         private float _damageMultiplier = 1f;
         private float _cooldownMultiplier = 1f;
+        private float _coolingMultiplier = 1f;
         private bool _infiniteCoolingActive;
         private WeaponType _initialWeaponType;
         private bool _suppressDetachPhysics;
@@ -115,6 +131,8 @@ namespace EchoesOfReality.Gameplay
             }
             _rigidbody = GetComponent<Rigidbody>();
             _initialWeaponType = weaponType;
+            _baseHeatCapacity = Mathf.Max(20f, heatCapacity);
+            _baseCoolRate = Mathf.Max(10f, coolRatePerSecond);
 
             ApplyCatalogDefaults();
 
@@ -158,6 +176,7 @@ namespace EchoesOfReality.Gameplay
             }
 
             EnsureProceduralFeedbackParticles();
+            CacheModelAndGlowSlot();
         }
 
         private void OnEnable()
@@ -195,6 +214,9 @@ namespace EchoesOfReality.Gameplay
             _fireCooldownCoroutine = null;
             _heatCoolCoroutine = null;
             _returnToRackCoroutine = null;
+            _coolingBuffCoroutine = null;
+            _recoilCoroutine = null;
+            ResetModelPoseAndHeatGlow();
             _isCoolingDownFire = false;
             _isHeld = false;
             _isHandSummoned = false;
@@ -291,6 +313,7 @@ namespace EchoesOfReality.Gameplay
             _heatCoolCoroutine = null;
             _returnToRackCoroutine = null;
             _coolingBuffCoroutine = null;
+            _recoilCoroutine = null;
 
             _isHeld = false;
             _isHandSummoned = false;
@@ -303,7 +326,9 @@ namespace EchoesOfReality.Gameplay
             _infiniteCoolingActive = false;
             _damageMultiplier = 1f;
             _cooldownMultiplier = 1f;
+            _coolingMultiplier = 1f;
 
+            ResetModelPoseAndHeatGlow();
             if (beamRenderer != null) beamRenderer.enabled = false;
             if (aimSightRenderer != null) aimSightRenderer.enabled = false;
             SetShotgunTracersEnabled(false);
@@ -402,12 +427,18 @@ namespace EchoesOfReality.Gameplay
             _combatActive = active;
         }
 
-        public void ApplyUpgradeMultipliers(float damageMultiplier, float cooldownMultiplier)
+        /// <summary>
+        /// Applies shop damage, fire-rate, and heat-capacity cooling multipliers to this blaster.
+        /// </summary>
+        public void ApplyUpgradeMultipliers(float damageMultiplier, float cooldownMultiplier, float coolingMultiplier = 1f)
         {
             _damageMultiplier = damageMultiplier;
             _cooldownMultiplier = cooldownMultiplier;
+            _coolingMultiplier = Mathf.Max(0.5f, coolingMultiplier);
             damage = Mathf.Max(1f, _baseDamage * damageMultiplier);
             fireCooldown = Mathf.Max(0.05f, _baseCooldown * cooldownMultiplier);
+            heatCapacity = Mathf.Max(20f, _baseHeatCapacity * _coolingMultiplier);
+            coolRatePerSecond = Mathf.Max(10f, _baseCoolRate * _coolingMultiplier);
         }
 
         /// <summary>
@@ -417,7 +448,7 @@ namespace EchoesOfReality.Gameplay
         {
             weaponType = mode;
             ApplyCatalogDefaults();
-            ApplyUpgradeMultipliers(_damageMultiplier, _cooldownMultiplier);
+            ApplyUpgradeMultipliers(_damageMultiplier, _cooldownMultiplier, _coolingMultiplier);
             SetLaserIntensity(_laserIntensity);
         }
 
@@ -480,6 +511,7 @@ namespace EchoesOfReality.Gameplay
             _fireCooldownCoroutine = StartCoroutine(FireCooldownRoutine());
 
             AddHeat(heatPerShot);
+            TriggerRecoil();
             PlayClip(fireClip);
 
             Transform originTransform = muzzleOrigin != null ? muzzleOrigin : transform;
@@ -512,6 +544,7 @@ namespace EchoesOfReality.Gameplay
         {
             _currentHeat = 0f;
             _isOverheated = false;
+            UpdateHeatGlowVisual();
             if (!gameObject.activeInHierarchy) return;
             if (_coolingBuffCoroutine != null) StopCoroutine(_coolingBuffCoroutine);
             _coolingBuffCoroutine = StartCoroutine(CoolingBuffRoutine());
@@ -520,8 +553,10 @@ namespace EchoesOfReality.Gameplay
         private IEnumerator CoolingBuffRoutine()
         {
             _infiniteCoolingActive = true;
+            UpdateHeatGlowVisual();
             yield return _coolingBuffWait;
             _infiniteCoolingActive = false;
+            UpdateHeatGlowVisual();
             _coolingBuffCoroutine = null;
         }
 
@@ -579,9 +614,25 @@ namespace EchoesOfReality.Gameplay
             IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
             if (target == null) return false;
 
+            if (target is EnemyProjectile)
+            {
+                target.TakeDamage(damage);
+                if (FloatingCombatTextPool.Instance != null)
+                {
+                    FloatingCombatTextPool.Instance.SpawnStatus(hit.point + Vector3.up * 0.08f, GameLocalization.T("DEFLECTED!", "ОТБИТО!"), new Color(0.25f, 0.95f, 1.0f, 1.0f), 1.05f);
+                }
+                TriggerImpactVfx(hitImpactVfx, hit.point, hit.normal);
+                if (sendHaptic) SendHaptic(hitHapticAmplitude, hitHapticDuration);
+                return true;
+            }
+
             if (target is WaveBoss boss && boss.IsShielded)
             {
                 target.TakeDamage(damage);
+                if (FloatingCombatTextPool.Instance != null)
+                {
+                    FloatingCombatTextPool.Instance.SpawnStatus(hit.point + Vector3.up * 0.08f, GameLocalization.T("SHIELDED!", "ЩИТ!"), new Color(0.45f, 0.85f, 1.0f, 1.0f), 1.05f);
+                }
                 TriggerImpactVfx(ricochetVfx, hit.point, hit.normal);
                 if (sendHaptic) SendHaptic(0.2f, 0.05f);
                 return false;
@@ -590,16 +641,31 @@ namespace EchoesOfReality.Gameplay
             if (target.IsRevealed)
             {
                 target.TakeDamage(damage);
+                if (FloatingCombatTextPool.Instance != null)
+                {
+                    FloatingCombatTextPool.Instance.SpawnDamage(hit.point + Vector3.up * 0.06f, Mathf.RoundToInt(damage), damage >= 45f);
+                }
                 if (weaponType == WeaponType.StasisBeam)
                 {
                     IStasisAffectable stasisTarget = hit.collider.GetComponentInParent<IStasisAffectable>();
-                    stasisTarget?.ApplyStasis(stasisDurationSeconds);
+                    if (stasisTarget != null)
+                    {
+                        stasisTarget.ApplyStasis(stasisDurationSeconds);
+                        if (FloatingCombatTextPool.Instance != null)
+                        {
+                            FloatingCombatTextPool.Instance.SpawnStatus(hit.point + Vector3.up * 0.18f, GameLocalization.T("SLOWED", "ЗАМЕДЛЕН"), new Color(0.38f, 0.92f, 1.0f, 1.0f), 0.95f);
+                        }
+                    }
                 }
                 TriggerImpactVfx(hitImpactVfx, hit.point, hit.normal);
                 if (sendHaptic) SendHaptic(hitHapticAmplitude, hitHapticDuration);
                 return true;
             }
 
+            if (FloatingCombatTextPool.Instance != null)
+            {
+                FloatingCombatTextPool.Instance.SpawnStatus(hit.point + Vector3.up * 0.08f, GameLocalization.T("IMMUNE - SCAN!", "НЕУЯЗВИМ - СКАН!"), new Color(1.0f, 0.45f, 0.25f, 1.0f), 1.0f);
+            }
             PlayClip(ricochetClip);
             TriggerImpactVfx(ricochetVfx, hit.point, hit.normal);
             if (sendHaptic) SendHaptic(0.2f, 0.05f);
@@ -754,6 +820,7 @@ namespace EchoesOfReality.Gameplay
             {
                 _currentHeat = 0f;
                 _isOverheated = false;
+                UpdateHeatGlowVisual();
                 return;
             }
 
@@ -763,6 +830,8 @@ namespace EchoesOfReality.Gameplay
                 _isOverheated = true;
                 PlayClip(overheatClip);
             }
+
+            UpdateHeatGlowVisual();
 
             if (_heatCoolCoroutine == null)
             {
@@ -826,9 +895,11 @@ namespace EchoesOfReality.Gameplay
                 {
                     _isOverheated = false;
                 }
+                UpdateHeatGlowVisual();
             }
 
             _isOverheated = false;
+            UpdateHeatGlowVisual();
             _heatCoolCoroutine = null;
         }
 
@@ -876,6 +947,168 @@ namespace EchoesOfReality.Gameplay
                 psRend.sharedMaterial = beamRenderer.sharedMaterial;
             }
             return ps;
+        }
+
+        private void CacheModelAndGlowSlot()
+        {
+            _modelTransform = transform.Find("Model");
+            if (_modelTransform == null)
+            {
+                MeshRenderer fallbackRenderer = GetComponentInChildren<MeshRenderer>(true);
+                if (fallbackRenderer != null)
+                {
+                    _modelTransform = fallbackRenderer.transform;
+                }
+            }
+
+            if (_modelTransform != null)
+            {
+                _modelRestLocalPos = _modelTransform.localPosition;
+                _modelRestLocalRot = _modelTransform.localRotation;
+
+                MeshRenderer[] renderers = _modelTransform.GetComponentsInChildren<MeshRenderer>(true);
+                for (int r = 0; r < renderers.Length && _glowRenderer == null; r++)
+                {
+                    Material[] mats = renderers[r].sharedMaterials;
+                    if (mats == null) continue;
+                    for (int m = 0; m < mats.Length; m++)
+                    {
+                        Material mat = mats[m];
+                        if (mat == null) continue;
+                        if (mat.name.IndexOf("Glow", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            _glowRenderer = renderers[r];
+                            _glowMatIndex = m;
+                            if (mat.HasProperty(BaseColorShaderId)) _glowBaseColor = mat.GetColor(BaseColorShaderId);
+                            if (mat.HasProperty(EmissionColorShaderId)) _glowEmissionColor = mat.GetColor(EmissionColorShaderId);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (_heatPropBlock == null)
+            {
+                _heatPropBlock = new MaterialPropertyBlock();
+            }
+        }
+
+        private void ResetModelPoseAndHeatGlow()
+        {
+            if (_modelTransform != null)
+            {
+                _modelTransform.localPosition = _modelRestLocalPos;
+                _modelTransform.localRotation = _modelRestLocalRot;
+            }
+
+            if (_glowRenderer != null && _glowMatIndex >= 0)
+            {
+                _glowRenderer.SetPropertyBlock(null, _glowMatIndex);
+            }
+        }
+
+        private void TriggerRecoil()
+        {
+            if (_modelTransform == null || !gameObject.activeInHierarchy) return;
+            if (_recoilCoroutine != null)
+            {
+                StopCoroutine(_recoilCoroutine);
+            }
+            _recoilCoroutine = StartCoroutine(RecoilRoutine());
+        }
+
+        private IEnumerator RecoilRoutine()
+        {
+            float kickBack = 0.022f;
+            float kickAngle = 6.5f;
+            switch (weaponType)
+            {
+                case WeaponType.RapidRepeater:
+                    kickBack = 0.015f;
+                    kickAngle = 4.2f;
+                    break;
+                case WeaponType.HeavyRailBlaster:
+                case WeaponType.PlasmaShotgun:
+                    kickBack = 0.032f;
+                    kickAngle = 9.5f;
+                    break;
+                case WeaponType.StasisBeam:
+                    kickBack = 0.018f;
+                    kickAngle = 5.0f;
+                    break;
+            }
+
+            Vector3 kickedPos = _modelRestLocalPos + new Vector3(0f, 0.004f, -kickBack);
+            Quaternion kickedRot = _modelRestLocalRot * Quaternion.Euler(-kickAngle, 0f, 0f);
+
+            const float kickTime = 0.028f;
+            float elapsed = 0f;
+            while (elapsed < kickTime)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / kickTime);
+                _modelTransform.localPosition = Vector3.Lerp(_modelRestLocalPos, kickedPos, t);
+                _modelTransform.localRotation = Quaternion.Slerp(_modelRestLocalRot, kickedRot, t);
+                yield return null;
+            }
+
+            const float recoverTime = 0.095f;
+            elapsed = 0f;
+            while (elapsed < recoverTime)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / recoverTime);
+                float smooth = 1f - Mathf.Pow(1f - t, 2.2f);
+                _modelTransform.localPosition = Vector3.Lerp(kickedPos, _modelRestLocalPos, smooth);
+                _modelTransform.localRotation = Quaternion.Slerp(kickedRot, _modelRestLocalRot, smooth);
+                yield return null;
+            }
+
+            _modelTransform.localPosition = _modelRestLocalPos;
+            _modelTransform.localRotation = _modelRestLocalRot;
+            _recoilCoroutine = null;
+        }
+
+        private void UpdateHeatGlowVisual()
+        {
+            if (_glowRenderer == null || _glowMatIndex < 0) return;
+
+            if (!_infiniteCoolingActive && !_isOverheated && _currentHeat <= 0.01f)
+            {
+                _glowRenderer.SetPropertyBlock(null, _glowMatIndex);
+                return;
+            }
+
+            if (_heatPropBlock == null)
+            {
+                _heatPropBlock = new MaterialPropertyBlock();
+            }
+
+            Color targetBase;
+            Color targetEmission;
+            if (_infiniteCoolingActive)
+            {
+                targetBase = new Color(0.20f, 0.96f, 1.0f, 1.0f);
+                targetEmission = targetBase * 3.0f;
+            }
+            else if (_isOverheated)
+            {
+                targetBase = new Color(1.0f, 0.14f, 0.05f, 1.0f);
+                targetEmission = targetBase * 4.2f;
+            }
+            else
+            {
+                float ratio = heatCapacity > 0f ? Mathf.Clamp01(_currentHeat / heatCapacity) : 0f;
+                Color hotBase = new Color(1.0f, 0.28f, 0.06f, 1.0f);
+                Color hotEmission = hotBase * 3.6f;
+                targetBase = Color.Lerp(_glowBaseColor, hotBase, ratio);
+                targetEmission = Color.Lerp(_glowEmissionColor, hotEmission, ratio);
+            }
+
+            _heatPropBlock.Clear();
+            _heatPropBlock.SetColor(BaseColorShaderId, targetBase);
+            _heatPropBlock.SetColor(EmissionColorShaderId, targetEmission);
+            _glowRenderer.SetPropertyBlock(_heatPropBlock, _glowMatIndex);
         }
     }
 }

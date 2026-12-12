@@ -1,5 +1,6 @@
 using System.Collections;
 using EchoesOfReality.Core;
+using EchoesOfReality.UI;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 
@@ -74,6 +75,7 @@ namespace EchoesOfReality.Gameplay
             }
 
             _respawnWait = new WaitForSeconds(Mathf.Max(0.2f, respawnSeconds));
+            EnsureHealParticles();
 
             if (gameLoopController == null || gameLoopController.MedkitCount > 0)
             {
@@ -295,9 +297,16 @@ namespace EchoesOfReality.Gameplay
 
             if (healParticles != null)
             {
+                healParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 healParticles.transform.position = transform.position;
                 healParticles.Play();
             }
+
+            FloatingCombatTextPool.Instance?.SpawnStatus(
+                transform.position + Vector3.up * 0.14f,
+                "+50 HP",
+                new Color(0.16f, 1.0f, 0.48f, 1.0f),
+                1.05f);
 
             SendHaptic(0.75f, 0.22f);
             ReleaseCurrentGrab();
@@ -391,6 +400,49 @@ namespace EchoesOfReality.Gameplay
             {
                 SnapToRackSlot();
             }
+        }
+
+        private void EnsureHealParticles()
+        {
+            if (healParticles != null) return;
+
+            var go = new GameObject("MedkitHealParticles");
+            go.transform.SetParent(transform, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = false;
+            main.duration = 0.6f;
+            main.startLifetime = 0.55f;
+            main.startSpeed = 1.4f;
+            main.startSize = 0.032f;
+            main.gravityModifier = -0.35f;
+            main.startColor = new Color(0.16f, 1.0f, 0.48f, 1f);
+
+            var em = ps.emission;
+            em.rateOverTime = 0f;
+            em.SetBursts(new[] { new ParticleSystem.Burst(0f, 24) });
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.08f;
+
+            var psRend = go.GetComponent<ParticleSystemRenderer>();
+            if (psRend != null && medkitRenderers != null && medkitRenderers.Length > 0 && medkitRenderers[0] != null)
+            {
+                Shader particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+                if (particleShader == null) particleShader = Shader.Find("Particles/Standard Unlit");
+                if (particleShader != null)
+                {
+                    var pMat = new Material(particleShader);
+                    pMat.SetColor("_BaseColor", new Color(0.18f, 1f, 0.50f, 1f));
+                    psRend.sharedMaterial = pMat;
+                }
+            }
+
+            healParticles = ps;
         }
     }
 }

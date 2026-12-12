@@ -1,5 +1,6 @@
 using System.Collections;
 using EchoesOfReality.Core;
+using EchoesOfReality.UI;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 
@@ -446,6 +447,7 @@ namespace EchoesOfReality.Gameplay
                 {
                     _damagedTargets[damagedCount++] = target;
                 }
+                FloatingCombatTextPool.Instance?.SpawnDamage(col.bounds.center + Vector3.up * 0.16f, Mathf.RoundToInt(blastDamage), true);
                 target.TakeDamage(blastDamage);
             }
 

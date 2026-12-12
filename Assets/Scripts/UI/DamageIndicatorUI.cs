@@ -6,8 +6,8 @@ using UnityEngine.UI;
 namespace EchoesOfReality.UI
 {
     /// <summary>
-    /// Displays a soft peripheral red vignette around the edges of the screen when the player takes damage,
-    /// keeping the center unobstructed for Mixed Reality comfort and fading out smoothly over 0.4 seconds.
+    /// Displays soft peripheral edge vignettes when taking damage, healing, or at low HP,
+    /// keeping the center unobstructed for Mixed Reality comfort.
     /// </summary>
     public class DamageIndicatorUI : MonoBehaviour
     {
@@ -15,10 +15,14 @@ namespace EchoesOfReality.UI
         [SerializeField] private Image vignetteImage;
         [SerializeField] private float fadeDuration = 0.4f;
         [SerializeField] private float peakAlpha = 0.55f;
+        [SerializeField] private float lowHpThresholdRatio = 0.35f;
 
         private Coroutine _fadeRoutine;
+        private Coroutine _lowHpPulseRoutine;
         private Texture2D _vignetteTexture;
         private Sprite _vignetteSprite;
+        private bool _isLowHp;
+        private bool _flashActive;
 
         private void Awake()
         {
@@ -42,6 +46,10 @@ namespace EchoesOfReality.UI
             if (gameLoopController != null)
             {
                 gameLoopController.OnPlayerDamagedFrom += HandlePlayerDamaged;
+                gameLoopController.OnPlayerHealed += HandlePlayerHealed;
+                gameLoopController.OnPlayerHealthChanged += HandlePlayerHealthChanged;
+                gameLoopController.OnStateChanged += HandleGameStateChanged;
+                HandlePlayerHealthChanged(gameLoopController.CurrentPlayerHP, gameLoopController.MaxPlayerHP);
             }
         }
 
@@ -50,6 +58,9 @@ namespace EchoesOfReality.UI
             if (gameLoopController != null)
             {
                 gameLoopController.OnPlayerDamagedFrom -= HandlePlayerDamaged;
+                gameLoopController.OnPlayerHealed -= HandlePlayerHealed;
+                gameLoopController.OnPlayerHealthChanged -= HandlePlayerHealthChanged;
+                gameLoopController.OnStateChanged -= HandleGameStateChanged;
             }
 
             if (_fadeRoutine != null)
@@ -57,6 +68,9 @@ namespace EchoesOfReality.UI
                 StopCoroutine(_fadeRoutine);
                 _fadeRoutine = null;
             }
+
+            StopLowHpPulse();
+            _flashActive = false;
         }
 
         private void OnDestroy()
@@ -76,7 +90,49 @@ namespace EchoesOfReality.UI
 
         private void HandlePlayerDamaged(Vector3 attackerPosition)
         {
-            if (vignetteImage == null)
+            TriggerFlash(new Color(0.92f, 0.08f, 0.08f, 1f), peakAlpha, fadeDuration);
+        }
+
+        private void HandlePlayerHealed(float amount)
+        {
+            TriggerFlash(new Color(0.10f, 0.95f, 0.45f, 1f), 0.42f, 0.48f);
+        }
+
+        private void HandleGameStateChanged(GameState state)
+        {
+            if (state != GameState.ActiveWave)
+            {
+                StopLowHpPulse();
+            }
+            else if (gameLoopController != null)
+            {
+                HandlePlayerHealthChanged(gameLoopController.CurrentPlayerHP, gameLoopController.MaxPlayerHP);
+            }
+        }
+
+        private void HandlePlayerHealthChanged(float current, float max)
+        {
+            bool inCombat = gameLoopController != null && gameLoopController.CurrentState == GameState.ActiveWave;
+            bool shouldPulse = inCombat && current > 0f && max > 0f && (current / max) <= lowHpThresholdRatio;
+            if (shouldPulse == _isLowHp) return;
+
+            _isLowHp = shouldPulse;
+            if (_isLowHp)
+            {
+                if (_lowHpPulseRoutine == null && gameObject.activeInHierarchy)
+                {
+                    _lowHpPulseRoutine = StartCoroutine(LowHpPulseRoutine());
+                }
+            }
+            else
+            {
+                StopLowHpPulse();
+            }
+        }
+
+        private void TriggerFlash(Color flashColor, float peak, float duration)
+        {
+            if (vignetteImage == null || !gameObject.activeInHierarchy)
             {
                 return;
             }
@@ -86,24 +142,39 @@ namespace EchoesOfReality.UI
                 StopCoroutine(_fadeRoutine);
             }
 
-            _fadeRoutine = StartCoroutine(FadeVignetteRoutine());
+            _fadeRoutine = StartCoroutine(FadeVignetteRoutine(flashColor, peak, duration));
         }
 
-        private IEnumerator FadeVignetteRoutine()
+        private void StopLowHpPulse()
         {
-            float duration = Mathf.Max(0.05f, fadeDuration);
+            _isLowHp = false;
+            if (_lowHpPulseRoutine != null)
+            {
+                StopCoroutine(_lowHpPulseRoutine);
+                _lowHpPulseRoutine = null;
+            }
+
+            if (!_flashActive && vignetteImage != null)
+            {
+                Color c = vignetteImage.color;
+                c.a = 0f;
+                vignetteImage.color = c;
+            }
+        }
+
+        private IEnumerator FadeVignetteRoutine(Color flashColor, float peak, float dur)
+        {
+            _flashActive = true;
+            float duration = Mathf.Max(0.05f, dur);
             float elapsed = 0f;
 
             while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / duration);
-                float alpha = Mathf.Lerp(peakAlpha, 0f, t);
+                float alpha = Mathf.Lerp(peak, 0f, t);
 
-                Color c = vignetteImage.color;
-                c.r = 0.9f;
-                c.g = 0.08f;
-                c.b = 0.08f;
+                Color c = flashColor;
                 c.a = alpha;
                 vignetteImage.color = c;
 
@@ -113,7 +184,24 @@ namespace EchoesOfReality.UI
             Color endColor = vignetteImage.color;
             endColor.a = 0f;
             vignetteImage.color = endColor;
+            _flashActive = false;
             _fadeRoutine = null;
+        }
+
+        private IEnumerator LowHpPulseRoutine()
+        {
+            while (_isLowHp)
+            {
+                if (!_flashActive && vignetteImage != null)
+                {
+                    float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5.2f);
+                    vignetteImage.color = new Color(0.88f, 0.06f, 0.08f, Mathf.Lerp(0.08f, 0.28f, pulse));
+                }
+
+                yield return null;
+            }
+
+            _lowHpPulseRoutine = null;
         }
 
         private void CreateProceduralVignetteSprite()

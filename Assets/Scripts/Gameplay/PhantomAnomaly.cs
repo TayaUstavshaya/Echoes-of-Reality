@@ -57,6 +57,7 @@ namespace EchoesOfReality.Gameplay
         [SerializeField] private AudioClip revealPingClip;
         [SerializeField] private AudioClip hitClip;
         [SerializeField] private AudioClip destroyClip;
+        [SerializeField] private AudioClip hiddenAmbientLoopClip;
 
         private const float DefaultRevealDuration = 5.0f;
         private const float RevealStepSeconds = 0.1f;
@@ -82,6 +83,9 @@ namespace EchoesOfReality.Gameplay
         private Action<PhantomAnomaly> _returnToPoolCallback;
         private Action<int, int> _awardCallback;
         private Action<float, Vector3> _attackPlayerCallback;
+        private Action<Vector3, float> _projectileAttackCallback;
+        private AudioSource _hiddenHumSource;
+        private bool _humPausedByCombat;
 
         /// <inheritdoc />
         public bool IsRevealed { get; private set; }
@@ -130,7 +134,9 @@ namespace EchoesOfReality.Gameplay
 
         private void Update()
         {
-            if (EchoesOfReality.Core.GameLoopController.IsCombatPaused) return;
+            bool paused = EchoesOfReality.Core.GameLoopController.IsCombatPaused;
+            HiddenAnomalyHumHelper.SyncPause(_hiddenHumSource, IsRevealed, paused, ref _humPausedByCombat);
+            if (paused) return;
             _stasisPhase += Time.deltaTime * driftFrequency * _stasisSpeedMultiplier;
             float t = _stasisPhase + _driftPhase;
             float yOffset = Mathf.Sin(t) * driftAmplitude;
@@ -200,6 +206,9 @@ namespace EchoesOfReality.Gameplay
             _attackCoroutine = StartCoroutine(AttackPlayerRoutine());
         }
 
+        /// <summary>Assigns an optional projectile launcher used by Banshees to fire dodgeable energy orbs.</summary>
+        public void SetProjectileLauncher(Action<Vector3, float> launcher) => _projectileAttackCallback = launcher;
+
         /// <inheritdoc />
         public void Reveal(float duration)
         {
@@ -207,6 +216,7 @@ namespace EchoesOfReality.Gameplay
             bool permanent = duration <= 0f;
 
             IsRevealed = true;
+            HiddenAnomalyHumHelper.Stop(_hiddenHumSource, ref _humPausedByCombat);
             ApplyMaterial(revealedMaterial);
             UpdateHealthBarVisibility(true);
             UpdateHealthBarVisual();
@@ -293,7 +303,14 @@ namespace EchoesOfReality.Gameplay
                 yield return _cachedAttackWait;
                 if (CurrentHP > 0f && !EchoesOfReality.Core.GameLoopController.IsCombatPaused)
                 {
-                    _attackPlayerCallback?.Invoke(attackDamage, transform.position);
+                    if (_projectileAttackCallback != null)
+                    {
+                        _projectileAttackCallback.Invoke(transform.position, attackDamage);
+                    }
+                    else
+                    {
+                        _attackPlayerCallback?.Invoke(attackDamage, transform.position);
+                    }
                 }
             }
         }
@@ -334,6 +351,12 @@ namespace EchoesOfReality.Gameplay
             _permanentReveal = false;
             ApplyMaterial(hiddenMaterial);
             UpdateHealthBarVisibility(false);
+            HiddenAnomalyHumHelper.PlayIfHidden(
+                transform,
+                hiddenAmbientLoopClip,
+                EchoesOfReality.Core.GameLoopController.IsCombatPaused,
+                ref _hiddenHumSource,
+                ref _humPausedByCombat);
         }
 
         private void ApplyMaterial(Material mat)
@@ -392,6 +415,7 @@ namespace EchoesOfReality.Gameplay
             if (_attackCoroutine != null) { StopCoroutine(_attackCoroutine); _attackCoroutine = null; }
             if (_stasisCoroutine != null) { StopCoroutine(_stasisCoroutine); _stasisCoroutine = null; }
             _stasisSpeedMultiplier = 1f;
+            HiddenAnomalyHumHelper.Stop(_hiddenHumSource, ref _humPausedByCombat);
         }
 
         private void HandleEliminated()

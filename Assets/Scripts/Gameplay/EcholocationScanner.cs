@@ -36,6 +36,7 @@ namespace EchoesOfReality.Gameplay
 
         public bool IsReady => !_isOnCooldown;
         public event Action<bool> CooldownStateChanged;
+        public event Action ScanTriggered;
 
         private void Awake()
         {
@@ -147,6 +148,7 @@ namespace EchoesOfReality.Gameplay
             }
 
             RoomSurfacePulseEffect.TriggerGlobalPulse();
+            ScanTriggered?.Invoke();
 
             int hitCount = Physics.OverlapSphereNonAlloc(
                 worldOrigin,

@@ -147,15 +147,15 @@ namespace EchoesOfReality.Gameplay
         }
 
         /// <summary>
-        /// Applies shop damage and fire-rate multipliers across all weapons.
+        /// Applies shop damage, fire-rate, and cooling multipliers across all weapons.
         /// </summary>
-        public void ApplyUpgradeMultipliers(float damageMultiplier, float cooldownMultiplier)
+        public void ApplyUpgradeMultipliers(float damageMultiplier, float cooldownMultiplier, float coolingMultiplier = 1f)
         {
-            pulsePistol?.ApplyUpgradeMultipliers(damageMultiplier, cooldownMultiplier);
-            rapidRepeater?.ApplyUpgradeMultipliers(damageMultiplier, cooldownMultiplier);
-            heavyRailBlaster?.ApplyUpgradeMultipliers(damageMultiplier, cooldownMultiplier);
-            plasmaShotgun?.ApplyUpgradeMultipliers(damageMultiplier, cooldownMultiplier);
-            stasisBeam?.ApplyUpgradeMultipliers(damageMultiplier, cooldownMultiplier);
+            pulsePistol?.ApplyUpgradeMultipliers(damageMultiplier, cooldownMultiplier, coolingMultiplier);
+            rapidRepeater?.ApplyUpgradeMultipliers(damageMultiplier, cooldownMultiplier, coolingMultiplier);
+            heavyRailBlaster?.ApplyUpgradeMultipliers(damageMultiplier, cooldownMultiplier, coolingMultiplier);
+            plasmaShotgun?.ApplyUpgradeMultipliers(damageMultiplier, cooldownMultiplier, coolingMultiplier);
+            stasisBeam?.ApplyUpgradeMultipliers(damageMultiplier, cooldownMultiplier, coolingMultiplier);
         }
 
         /// <summary>

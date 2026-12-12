@@ -27,6 +27,7 @@ namespace EchoesOfReality.Gameplay
 
         [Header("Upgrade Card UI")]
         [SerializeField] private TMP_Text levelText;
+        [SerializeField] private TMP_Text descriptionText;
         [SerializeField] private Button buyButton;
         [SerializeField] private TMP_Text buyButtonLabel;
 
@@ -94,11 +95,14 @@ namespace EchoesOfReality.Gameplay
                 buyButton.onClick.AddListener(OnBuyButtonClicked);
             }
 
+            GameLocalization.OnLanguageChanged += HandleLanguageChanged;
             RefreshVisuals();
         }
 
         private void OnDisable()
         {
+            GameLocalization.OnLanguageChanged -= HandleLanguageChanged;
+
             if (_grabInteractable != null)
             {
                 _grabInteractable.selectEntered.RemoveListener(OnSelectEntered);
@@ -232,14 +236,7 @@ namespace EchoesOfReality.Gameplay
                 crystalRenderer.SetPropertyBlock(_propBlock);
             }
 
-            string title = upgradeType switch
-            {
-                UpgradeType.Damage => "DAMAGE",
-                UpgradeType.Cooldown => "FIRE RATE",
-                UpgradeType.ScanRadius => "SCAN RADIUS",
-                UpgradeType.MaxHealth => "MAX HP",
-                _ => "COOLING"
-            };
+            string title = GameLocalization.GetUpgradeName(upgradeType);
 
             int cost = gameLoopController != null ? gameLoopController.GetUpgradeCost(upgradeType) : 20;
 
@@ -251,7 +248,9 @@ namespace EchoesOfReality.Gameplay
                 }
                 else
                 {
-                    labelText.text = maxed ? $"{title}\n[MAX]" : $"{title}\n{cost} SHARDS";
+                    labelText.text = maxed
+                        ? $"{title}\n[MAX]"
+                        : (GameLocalization.IsRussian ? $"{title}\n{cost} ОСК." : $"{title}\n{cost} SHARDS");
                 }
 
                 labelText.color = (canAfford && !maxed) ? Color.white : new Color(0.95f, 0.45f, 0.45f);
@@ -259,7 +258,12 @@ namespace EchoesOfReality.Gameplay
 
             if (levelText != null)
             {
-                levelText.text = $"LVL {level}/{maxLevel}";
+                levelText.text = GameLocalization.IsRussian ? $"УР. {level}/{maxLevel}" : $"LVL {level}/{maxLevel}";
+            }
+
+            if (descriptionText != null)
+            {
+                descriptionText.text = BuildDescriptionText(level, maxed);
             }
 
             if (buyButton != null)
@@ -269,8 +273,20 @@ namespace EchoesOfReality.Gameplay
 
             if (buyButtonLabel != null)
             {
-                buyButtonLabel.text = maxed ? "MAX" : $"BUY ({cost})";
+                buyButtonLabel.text = maxed
+                    ? GameLocalization.T("MAX", "МАКС")
+                    : (GameLocalization.IsRussian ? $"КУПИТЬ ({cost})" : $"BUY ({cost})");
             }
+        }
+
+        private void HandleLanguageChanged(GameLanguage _) => RefreshVisuals();
+
+        private string BuildDescriptionText(int level, bool maxed)
+        {
+            WaveProgressionCalculator prog = gameLoopController != null ? gameLoopController.Progression : null;
+            int curHp = Mathf.RoundToInt(
+                gameLoopController != null ? gameLoopController.MaxPlayerHP : GameSessionLogic.DefaultMaxPlayerHP);
+            return GameLocalization.GetUpgradeDescription(upgradeType, level, maxed, prog, curHp);
         }
 
         private void OnBuyButtonClicked()

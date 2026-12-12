@@ -23,10 +23,12 @@ namespace EchoesOfReality.UI
         [SerializeField] private GameObject shopPanel;
         [SerializeField] private GameObject roundEndPanel;
         [SerializeField] private GameObject settingsPanel;
+        [SerializeField] private GameObject tutorialPanel;
 
         [Header("Main Menu Controls")]
         [SerializeField] private Button startButton;
         [SerializeField] private Button campaignButton;
+        [SerializeField] private Button howToPlayButton;
         [SerializeField] private Button settingsButton;
         [SerializeField] private Button recalibrateButton;
         [SerializeField] private Button quitButton;
@@ -44,6 +46,7 @@ namespace EchoesOfReality.UI
         [SerializeField] private TMP_Text playerHpText;
         [SerializeField] private TMP_Text comboText;
         [SerializeField] private Button pauseButton;
+        [SerializeField] private Button hudHelpButton;
         [SerializeField] private Button hudReturnMenuButton;
         [SerializeField] private TMP_Text pauseButtonLabel;
 
@@ -55,6 +58,7 @@ namespace EchoesOfReality.UI
         [SerializeField] private Button buyMedkitButton;
         [SerializeField] private TMP_Text buyMedkitLabel;
         [SerializeField] private Button nextWaveButton;
+        [SerializeField] private Button shopHelpButton;
         [SerializeField] private Button shopReturnMenuButton;
 
         [Header("Round End Elements")]
@@ -68,8 +72,13 @@ namespace EchoesOfReality.UI
         [SerializeField] private Slider bgmVolumeSlider;
         [SerializeField] private Slider sfxVolumeSlider;
         [SerializeField] private Slider laserIntensitySlider;
+        [SerializeField] private Button languageButton;
+        [SerializeField] private TMP_Text languageButtonLabel;
         [SerializeField] private Button recenterUiButton;
         [SerializeField] private Button settingsBackButton;
+
+        [Header("Tutorial Controls")]
+        [SerializeField] private Button tutorialBackButton;
 
         private bool _suppressSliderCallbacks;
 
@@ -117,6 +126,14 @@ namespace EchoesOfReality.UI
             RefreshLevelSelectUI();
         }
 
+        /// <summary>
+        /// Displays the full How To Play and Hand Gestures guide panel.
+        /// </summary>
+        public void ShowTutorialPanel()
+        {
+            SetActivePanels(main: false, levelSelect: false, hud: false, shop: false, roundEnd: false, settings: false, tutorial: true);
+        }
+
         public void CloseSettingsPanel()
         {
             ShowPanelForState(gameLoopController != null ? gameLoopController.CurrentState : GameState.MainMenu);
@@ -143,6 +160,7 @@ namespace EchoesOfReality.UI
 
             if (startButton != null) startButton.onClick.AddListener(OnStartClicked);
             if (campaignButton != null) campaignButton.onClick.AddListener(ShowLevelSelectPanel);
+            if (howToPlayButton != null) howToPlayButton.onClick.AddListener(ShowTutorialPanel);
             if (settingsButton != null) settingsButton.onClick.AddListener(ShowSettingsPanel);
             if (recalibrateButton != null) recalibrateButton.onClick.AddListener(OnRecalibrateClicked);
             if (quitButton != null) quitButton.onClick.AddListener(OnQuitClicked);
@@ -150,11 +168,13 @@ namespace EchoesOfReality.UI
             BindLevelButtons(true);
 
             if (pauseButton != null) pauseButton.onClick.AddListener(OnPauseClicked);
+            if (hudHelpButton != null) hudHelpButton.onClick.AddListener(ShowTutorialPanel);
             if (hudReturnMenuButton != null) hudReturnMenuButton.onClick.AddListener(OnReturnMenuClicked);
 
             if (buyGrenadeButton != null) buyGrenadeButton.onClick.AddListener(OnBuyGrenadeClicked);
             if (buyMedkitButton != null) buyMedkitButton.onClick.AddListener(OnBuyMedkitClicked);
             if (nextWaveButton != null) nextWaveButton.onClick.AddListener(OnNextWaveClicked);
+            if (shopHelpButton != null) shopHelpButton.onClick.AddListener(ShowTutorialPanel);
             if (shopReturnMenuButton != null) shopReturnMenuButton.onClick.AddListener(OnReturnMenuClicked);
 
             if (retryButton != null) retryButton.onClick.AddListener(OnStartClicked);
@@ -163,12 +183,17 @@ namespace EchoesOfReality.UI
             if (bgmVolumeSlider != null) bgmVolumeSlider.onValueChanged.AddListener(OnSettingsSliderChanged);
             if (sfxVolumeSlider != null) sfxVolumeSlider.onValueChanged.AddListener(OnSettingsSliderChanged);
             if (laserIntensitySlider != null) laserIntensitySlider.onValueChanged.AddListener(OnSettingsSliderChanged);
+            if (languageButton != null) languageButton.onClick.AddListener(OnLanguageClicked);
             if (recenterUiButton != null) recenterUiButton.onClick.AddListener(OnRecenterUiClicked);
             if (settingsBackButton != null) settingsBackButton.onClick.AddListener(CloseSettingsPanel);
+            if (tutorialBackButton != null) tutorialBackButton.onClick.AddListener(CloseSettingsPanel);
+            GameLocalization.OnLanguageChanged += HandleLanguageChanged;
         }
 
         private void UnbindEvents()
         {
+            GameLocalization.OnLanguageChanged -= HandleLanguageChanged;
+
             if (gameLoopController != null)
             {
                 gameLoopController.OnStateChanged -= HandleStateChanged;
@@ -188,6 +213,7 @@ namespace EchoesOfReality.UI
 
             if (startButton != null) startButton.onClick.RemoveListener(OnStartClicked);
             if (campaignButton != null) campaignButton.onClick.RemoveListener(ShowLevelSelectPanel);
+            if (howToPlayButton != null) howToPlayButton.onClick.RemoveListener(ShowTutorialPanel);
             if (settingsButton != null) settingsButton.onClick.RemoveListener(ShowSettingsPanel);
             if (recalibrateButton != null) recalibrateButton.onClick.RemoveListener(OnRecalibrateClicked);
             if (quitButton != null) quitButton.onClick.RemoveListener(OnQuitClicked);
@@ -195,11 +221,13 @@ namespace EchoesOfReality.UI
             BindLevelButtons(false);
 
             if (pauseButton != null) pauseButton.onClick.RemoveListener(OnPauseClicked);
+            if (hudHelpButton != null) hudHelpButton.onClick.RemoveListener(ShowTutorialPanel);
             if (hudReturnMenuButton != null) hudReturnMenuButton.onClick.RemoveListener(OnReturnMenuClicked);
 
             if (buyGrenadeButton != null) buyGrenadeButton.onClick.RemoveListener(OnBuyGrenadeClicked);
             if (buyMedkitButton != null) buyMedkitButton.onClick.RemoveListener(OnBuyMedkitClicked);
             if (nextWaveButton != null) nextWaveButton.onClick.RemoveListener(OnNextWaveClicked);
+            if (shopHelpButton != null) shopHelpButton.onClick.RemoveListener(ShowTutorialPanel);
             if (shopReturnMenuButton != null) shopReturnMenuButton.onClick.RemoveListener(OnReturnMenuClicked);
 
             if (retryButton != null) retryButton.onClick.RemoveListener(OnStartClicked);
@@ -208,12 +236,18 @@ namespace EchoesOfReality.UI
             if (bgmVolumeSlider != null) bgmVolumeSlider.onValueChanged.RemoveListener(OnSettingsSliderChanged);
             if (sfxVolumeSlider != null) sfxVolumeSlider.onValueChanged.RemoveListener(OnSettingsSliderChanged);
             if (laserIntensitySlider != null) laserIntensitySlider.onValueChanged.RemoveListener(OnSettingsSliderChanged);
+            if (languageButton != null) languageButton.onClick.RemoveListener(OnLanguageClicked);
             if (recenterUiButton != null) recenterUiButton.onClick.RemoveListener(OnRecenterUiClicked);
             if (settingsBackButton != null) settingsBackButton.onClick.RemoveListener(CloseSettingsPanel);
+            if (tutorialBackButton != null) tutorialBackButton.onClick.RemoveListener(CloseSettingsPanel);
         }
+
+        private void HandleLanguageChanged(GameLanguage _) => RefreshAllUI();
 
         private void RefreshAllUI()
         {
+            RefreshLocalizedStaticLabels();
+
             if (gameLoopController == null)
             {
                 ShowPanelForState(GameState.MainMenu);
@@ -229,6 +263,8 @@ namespace EchoesOfReality.UI
             HandleComboChanged(gameLoopController.ComboCount, gameLoopController.ComboMultiplier);
             HandlePauseChanged(gameLoopController.IsPaused);
             RefreshShopUI();
+            RefreshLevelSelectUI();
+            RefreshRoundEndUI();
             SyncSettingsSliders(gameLoopController.Stats);
         }
 
@@ -241,33 +277,58 @@ namespace EchoesOfReality.UI
             }
             else if (state == GameState.RoundEnd && gameLoopController != null)
             {
-                if (roundEndHeaderText != null)
+                RefreshRoundEndUI();
+            }
+        }
+
+        private void RefreshRoundEndUI()
+        {
+            if (gameLoopController == null) return;
+
+            if (roundEndHeaderText != null)
+            {
+                if (gameLoopController.WasPlayerEliminated)
                 {
-                    if (gameLoopController.WasPlayerEliminated)
-                        roundEndHeaderText.text = "ELIMINATED";
-                    else if (gameLoopController.LevelCleared)
-                        roundEndHeaderText.text = gameLoopController.IsNewBestTime ? "LEVEL CLEARED - NEW RECORD!" : "LEVEL CLEARED!";
-                    else
-                        roundEndHeaderText.text = "ROUND COMPLETE";
+                    roundEndHeaderText.text = GameLocalization.T("ELIMINATED", "ПОРАЖЕНИЕ");
                 }
-                if (finalScoreText != null)
+                else if (gameLoopController.LevelCleared)
                 {
-                    if (gameLoopController.LevelCleared)
-                        finalScoreText.text = $"Time: {gameLoopController.LastClearTimeSeconds:F2} s  |  Score: {gameLoopController.Score}";
-                    else
-                        finalScoreText.SetText("Score: {0}", gameLoopController.Score);
+                    roundEndHeaderText.text = gameLoopController.IsNewBestTime
+                        ? GameLocalization.T("LEVEL CLEARED - NEW RECORD!", "УРОВЕНЬ ПРОЙДЕН — НОВЫЙ РЕКОРД!")
+                        : GameLocalization.T("LEVEL CLEARED!", "УРОВЕНЬ ПРОЙДЕН!");
                 }
-                if (bestScoreText != null)
+                else
                 {
-                    if (gameLoopController.CurrentMode == GameMode.CampaignLevel)
-                    {
-                        float best = gameLoopController.GetLevelBestTime(gameLoopController.SelectedLevel);
-                        bestScoreText.text = best > 0f ? $"Best Time: {best:F2} s" : "Best Time: --.-- s";
-                    }
-                    else
-                    {
-                        bestScoreText.SetText("Best: {0}", gameLoopController.Stats.bestScore);
-                    }
+                    roundEndHeaderText.text = GameLocalization.T("ROUND COMPLETE", "РАУНД ЗАВЕРШЁН");
+                }
+            }
+
+            if (finalScoreText != null)
+            {
+                if (gameLoopController.LevelCleared)
+                {
+                    finalScoreText.text = GameLocalization.IsRussian
+                        ? $"Время: {gameLoopController.LastClearTimeSeconds:F2} с  |  Счёт: {gameLoopController.Score}"
+                        : $"Time: {gameLoopController.LastClearTimeSeconds:F2} s  |  Score: {gameLoopController.Score}";
+                }
+                else
+                {
+                    finalScoreText.SetText(GameLocalization.IsRussian ? "Счёт: {0}" : "Score: {0}", gameLoopController.Score);
+                }
+            }
+
+            if (bestScoreText != null)
+            {
+                if (gameLoopController.CurrentMode == GameMode.CampaignLevel)
+                {
+                    float best = gameLoopController.GetLevelBestTime(gameLoopController.SelectedLevel);
+                    bestScoreText.text = GameLocalization.IsRussian
+                        ? (best > 0f ? $"Лучшее время: {best:F2} с" : "Лучшее время: --.-- с")
+                        : (best > 0f ? $"Best Time: {best:F2} s" : "Best Time: --.-- s");
+                }
+                else
+                {
+                    bestScoreText.SetText(GameLocalization.IsRussian ? "Рекорд: {0}" : "Best: {0}", gameLoopController.Stats.bestScore);
                 }
             }
         }
@@ -284,7 +345,7 @@ namespace EchoesOfReality.UI
             );
         }
 
-        private void SetActivePanels(bool main, bool levelSelect, bool hud, bool shop, bool roundEnd, bool settings)
+        private void SetActivePanels(bool main, bool levelSelect, bool hud, bool shop, bool roundEnd, bool settings, bool tutorial = false)
         {
             if (mainMenuPanel != null) mainMenuPanel.SetActive(main);
             if (levelSelectPanel != null) levelSelectPanel.SetActive(levelSelect);
@@ -292,13 +353,14 @@ namespace EchoesOfReality.UI
             if (shopPanel != null) shopPanel.SetActive(shop);
             if (roundEndPanel != null) roundEndPanel.SetActive(roundEnd);
             if (settingsPanel != null) settingsPanel.SetActive(settings);
+            if (tutorialPanel != null) tutorialPanel.SetActive(tutorial);
         }
 
         private void HandleTimerChanged(float remainingSeconds)
         {
             if (timerText == null) return;
             int total = Mathf.CeilToInt(Mathf.Max(0f, remainingSeconds));
-            timerText.SetText("Time: {0:00}:{1:00}", (float)(total / 60), total % 60);
+            timerText.SetText(GameLocalization.IsRussian ? "Время: {0:00}:{1:00}" : "Time: {0:00}:{1:00}", (float)(total / 60), total % 60);
         }
 
         private void HandlePlayerHealthChanged(float current, float max)
@@ -311,13 +373,13 @@ namespace EchoesOfReality.UI
 
         private void HandleScoreChanged(int score)
         {
-            if (scoreText != null) scoreText.SetText("Score: {0}", score);
+            if (scoreText != null) scoreText.SetText(GameLocalization.IsRussian ? "Счёт: {0}" : "Score: {0}", score);
         }
 
         private void HandleComboChanged(int comboCount, float multiplier)
         {
             if (comboText == null) return;
-            comboText.SetText("Combo: x{0:0.0} ({1})", multiplier, comboCount);
+            comboText.SetText(GameLocalization.IsRussian ? "Комбо: x{0:0.0} ({1})" : "Combo: x{0:0.0} ({1})", multiplier, comboCount);
             comboText.color = multiplier >= 2.9f
                 ? new Color(1f, 0.45f, 0.1f)
                 : (multiplier >= 1.4f ? new Color(1f, 0.9f, 0.25f) : Color.white);
@@ -325,21 +387,23 @@ namespace EchoesOfReality.UI
 
         private void HandleShardsChanged(int shards)
         {
-            if (shardsText != null) shardsText.SetText("Shards: {0}", shards);
-            if (shopShardsText != null) shopShardsText.SetText("Shards: {0}", shards);
+            if (shardsText != null) shardsText.SetText(GameLocalization.IsRussian ? "Осколки: {0}" : "Shards: {0}", shards);
+            if (shopShardsText != null) shopShardsText.SetText(GameLocalization.IsRussian ? "Осколки: {0}" : "Shards: {0}", shards);
             RefreshShopUI();
         }
 
         private void HandleWaveChanged(int wave)
         {
-            if (waveText != null) waveText.SetText("Wave {0}", wave);
+            if (waveText != null) waveText.SetText(GameLocalization.IsRussian ? "Волна {0}" : "Wave {0}", wave);
         }
 
         private void HandlePauseChanged(bool paused)
         {
             if (pauseButtonLabel != null)
             {
-                pauseButtonLabel.text = paused ? "Resume" : "Pause";
+                pauseButtonLabel.text = paused
+                    ? GameLocalization.T("Resume", "Продолжить")
+                    : GameLocalization.T("Pause", "Пауза");
             }
         }
 
@@ -352,12 +416,12 @@ namespace EchoesOfReality.UI
 
             if (shopWaveTitleText != null)
             {
-                shopWaveTitleText.SetText("WAVE {0} COMPLETE", gameLoopController.CurrentWave);
+                shopWaveTitleText.SetText(GameLocalization.IsRussian ? "ВОЛНА {0} ПРОЙДЕНА" : "WAVE {0} COMPLETE", gameLoopController.CurrentWave);
             }
 
             if (shopShardsText != null)
             {
-                shopShardsText.SetText("Shards: {0}", gameLoopController.EnergyShards);
+                shopShardsText.SetText(GameLocalization.IsRussian ? "Осколки: {0}" : "Shards: {0}", gameLoopController.EnergyShards);
             }
 
             if (buyGrenadeButton != null)
@@ -369,13 +433,16 @@ namespace EchoesOfReality.UI
             {
                 if (gameLoopController.GrenadeCount >= gameLoopController.MaxGrenades)
                 {
-                    buyGrenadeLabel.SetText("Grenades: MAX ({0}/{1})", (float)gameLoopController.GrenadeCount, gameLoopController.MaxGrenades);
+                    buyGrenadeLabel.SetText(
+                        GameLocalization.IsRussian ? "Гранаты: МАКС ({0}/{1})" : "Grenades: MAX ({0}/{1})",
+                        (float)gameLoopController.GrenadeCount,
+                        gameLoopController.MaxGrenades);
                 }
                 else
                 {
                     buyGrenadeLabel.SetText(
-                        "Buy Grenade ({0} Shards) [{1}/{2}]",
-                        gameLoopController.GrenadeCost,
+                        GameLocalization.IsRussian ? "Граната: Взрыв+Скан ({0}) [{1}/{2}]" : "Buy Grenade: Blast+Reveal ({0}) [{1}/{2}]",
+                        (float)gameLoopController.GrenadeCost,
                         gameLoopController.GrenadeCount,
                         gameLoopController.MaxGrenades);
                 }
@@ -390,13 +457,16 @@ namespace EchoesOfReality.UI
             {
                 if (gameLoopController.MedkitCount >= gameLoopController.MaxMedkits)
                 {
-                    buyMedkitLabel.SetText("Medkits: MAX ({0}/{1})", (float)gameLoopController.MedkitCount, gameLoopController.MaxMedkits);
+                    buyMedkitLabel.SetText(
+                        GameLocalization.IsRussian ? "Аптечки: МАКС ({0}/{1})" : "Medkits: MAX ({0}/{1})",
+                        (float)gameLoopController.MedkitCount,
+                        gameLoopController.MaxMedkits);
                 }
                 else
                 {
                     buyMedkitLabel.SetText(
-                        "Buy Medkit +50 HP ({0} Shards) [{1}/{2}]",
-                        gameLoopController.MedkitCost,
+                        GameLocalization.IsRussian ? "Аптечка: к груди +50 HP ({0}) [{1}/{2}]" : "Buy Medkit: Chest +50 HP ({0}) [{1}/{2}]",
+                        (float)gameLoopController.MedkitCost,
                         gameLoopController.MedkitCount,
                         gameLoopController.MaxMedkits);
                 }
@@ -410,6 +480,11 @@ namespace EchoesOfReality.UI
             if (sfxVolumeSlider != null) sfxVolumeSlider.value = stats.sfxVolume;
             if (laserIntensitySlider != null) laserIntensitySlider.value = stats.laserIntensity;
             _suppressSliderCallbacks = false;
+
+            if (languageButtonLabel != null)
+            {
+                languageButtonLabel.text = GameLocalization.IsRussian ? "РУССКИЙ (RU)" : "ENGLISH (EN)";
+            }
         }
 
         private void OnSettingsSliderChanged(float _)
@@ -455,11 +530,93 @@ namespace EchoesOfReality.UI
                 TMP_Text lbl = levelButtonLabels[i];
                 if (lbl == null) continue;
                 int lvl = i + 1;
-                LevelDefinition def = CampaignCatalog.Get(lvl);
+                string levelName = GameLocalization.GetLevelName(lvl);
                 float best = gameLoopController.GetLevelBestTime(lvl);
-                lbl.text = best > 0f
-                    ? $"{def.DisplayName}  —  Best: {best:F2} s"
-                    : $"{def.DisplayName}  —  Best: --.-- s";
+                lbl.text = GameLocalization.IsRussian
+                    ? (best > 0f ? $"{levelName}  —  Рекорд: {best:F2} с" : $"{levelName}  —  Рекорд: --.-- с")
+                    : (best > 0f ? $"{levelName}  —  Best: {best:F2} s" : $"{levelName}  —  Best: --.-- s");
+            }
+        }
+
+        private void OnLanguageClicked()
+        {
+            if (gameLoopController != null)
+            {
+                gameLoopController.ToggleLanguage();
+            }
+            else
+            {
+                GameLocalization.ToggleLanguage();
+            }
+        }
+
+        private void RefreshLocalizedStaticLabels()
+        {
+            SetChildLabel(mainMenuPanel, "Title", GameLocalization.T("ECHOES OF REALITY", "ECHOES OF REALITY"));
+            SetChildLabel(mainMenuPanel, "StartButton/Label", GameLocalization.T("ENDLESS MODE", "БЕСКОНЕЧНЫЙ РЕЖИМ"));
+            SetChildLabel(mainMenuPanel, "CampaignButton/Label", GameLocalization.T("CAMPAIGN (5 LEVELS)", "КАМПАНИЯ (5 УРОВНЕЙ)"));
+            SetChildLabel(mainMenuPanel, "HowToPlayButton/Label", GameLocalization.T("HOW TO PLAY & CONTROLS", "ОБУЧЕНИЕ И УПРАВЛЕНИЕ"));
+            SetChildLabel(mainMenuPanel, "SettingsButton/Label", GameLocalization.T("SETTINGS", "НАСТРОЙКИ"));
+            SetChildLabel(mainMenuPanel, "RecalibrateButton/Label", GameLocalization.T("RECALIBRATE ROOM", "КАЛИБРОВКА КОМНАТЫ"));
+            SetChildLabel(mainMenuPanel, "QuitButton/Label", GameLocalization.T("QUIT", "ВЫХОД"));
+
+            SetChildLabel(levelSelectPanel, "Header", GameLocalization.T("CAMPAIGN LEVELS (SPEEDRUN)", "УРОВНИ КАМПАНИИ (СПИДРАН)"));
+            SetChildLabel(levelSelectPanel, "LevelSelectBackButton/Label", GameLocalization.T("BACK", "НАЗАД"));
+
+            SetChildLabel(hudPanel, "HudReturnMenuButton/Label", GameLocalization.T("Menu", "Меню"));
+
+            SetChildLabel(shopPanel, "NextWaveButton/Label", GameLocalization.T("Next Wave / Resume", "След. волна / Продолжить"));
+            SetChildLabel(shopPanel, "ShopReturnMenuButton/Label", GameLocalization.T("Main Menu", "Главное меню"));
+            SetChildLabel(shopPanel, "ShopGuideHint", GameLocalization.T(
+                "TIP: Grab glowing upgrade crystals on the Arsenal Stand or press BUY. Hover weapon cards to compare stats!",
+                "СОВЕТ: бери светящиеся кристаллы апгрейдов на стойке или жми КУПИТЬ. Наведи на пушки для сравнения!"));
+
+            SetChildLabel(roundEndPanel, "RetryButton/Label", GameLocalization.T("PLAY AGAIN", "ИГРАТЬ СНОВА"));
+            SetChildLabel(roundEndPanel, "RoundEndMenuButton/Label", GameLocalization.T("MAIN MENU", "ГЛАВНОЕ МЕНЮ"));
+
+            SetChildLabel(settingsPanel, "SettingsHeader", GameLocalization.T("SETTINGS", "НАСТРОЙКИ"));
+            SetChildLabel(settingsPanel, "BgmVolumeRow/Label", GameLocalization.T("BGM Volume", "Громкость музыки"));
+            SetChildLabel(settingsPanel, "SfxVolumeRow/Label", GameLocalization.T("SFX Volume", "Громкость эффектов"));
+            SetChildLabel(settingsPanel, "LaserIntensityRow/Label", GameLocalization.T("Laser Intensity", "Яркость лазера"));
+            SetChildLabel(settingsPanel, "LanguageRow/Label", GameLocalization.T("Language", "Язык интерфейса"));
+            SetChildLabel(settingsPanel, "SettingsBackButton/Label", GameLocalization.T("BACK", "НАЗАД"));
+            SetChildLabel(settingsPanel, "RecenterUIButton/Label", GameLocalization.T("Recenter UI", "Центрировать UI"));
+            if (languageButtonLabel != null)
+            {
+                languageButtonLabel.text = GameLocalization.IsRussian ? "РУССКИЙ (RU)" : "ENGLISH (EN)";
+            }
+
+            SetChildLabel(tutorialPanel, "TutorialHeader", GameLocalization.T("HOW TO PLAY & CONTROLS", "ОБУЧЕНИЕ И УПРАВЛЕНИЕ"));
+            SetChildLabel(tutorialPanel, "SectionCombat/Title", GameLocalization.T(
+                "1. COMBAT LOOP (SCAN BEFORE YOU SHOOT!)",
+                "1. КАК СРАЖАТЬСЯ (СНАЧАЛА СКАНИРУЙ!)"));
+            SetChildLabel(tutorialPanel, "SectionCombat/Body", GameLocalization.T(
+                "Hidden phantoms are immune and whisper nearby. Pulse SCAN (Left Trigger / Handheld Scanner / Open Palm) to reveal them, then shoot with Right Trigger or Pinch. Dodge or shoot incoming red enemy orbs!",
+                "Скрытые призраки неуязвимы и тихо фонят рядом. Используй СКАН (левый триггер / сканер / открытая ладонь), чтобы проявить их, затем стреляй! Уклоняйся или сбивай красные снаряды."));
+            SetChildLabel(tutorialPanel, "SectionGestures/Title", GameLocalization.T(
+                "2. HAND TRACKING GESTURES",
+                "2. ЖЕСТЫ ТРЕКИНГА РУК"));
+            SetChildLabel(tutorialPanel, "SectionGestures/Body", GameLocalization.T(
+                "Left Open Palm: Echo Scan  |  Left Middle Pinch or Peace (V): Pause\nRight Finger-Gun: Summon/Swap Owned Gun  |  Right Open Palm (0.5s): Dismiss Gun\nRight Index Pinch: Fire (hold = auto)  |  Any Pinch / Fist: UI Click & Grab Items",
+                "Левая ладонь: Эхо-скан  |  Левая средний щипок или знак V: Пауза\nПравая «пистолет»: Призвать/сменить купл. пушку  |  Правая ладонь (0.5с): Убрать пушку\nПравый щипок указат.: Огонь (зажать = авто)  |  Щипок / кулак: UI и хват предметов"));
+            SetChildLabel(tutorialPanel, "SectionArsenal/Title", GameLocalization.T(
+                "3. ARSENAL STAND, MEDKIT & GRENADE",
+                "3. АРСЕНАЛ, АПТЕЧКА И ГРАНАТА"));
+            SetChildLabel(tutorialPanel, "SectionArsenal/Body", GameLocalization.T(
+                "Between waves, grab weapons or glowing Upgrade Crystals on the Arsenal Stand to boost Damage, Fire Rate, Health, Scan Radius & Cooling. Hold Green Medkit to chest (+50 HP). Throw Grenade to blast groups.",
+                "Между волнами покупай пушки и кристаллы улучшений на стойке (Урон, Скорострельность, HP, Скан и Охлаждение). Зелёную аптечку поднеси к груди (+50 HP), гранату брось во врагов."));
+            SetChildLabel(tutorialPanel, "TutorialBackButton/Label", GameLocalization.T("BACK", "НАЗАД"));
+        }
+
+        private static void SetChildLabel(GameObject root, string relativePath, string text)
+        {
+            if (root == null) return;
+            Transform child = root.transform.Find(relativePath);
+            if (child == null) return;
+            TMP_Text tmp = child.GetComponent<TMP_Text>();
+            if (tmp != null)
+            {
+                tmp.text = text;
             }
         }
         private void OnPauseClicked() => gameLoopController?.TogglePause();

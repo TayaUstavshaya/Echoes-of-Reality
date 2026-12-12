@@ -10894,6 +10894,7 @@ MonoBehaviour:
   revealPingClip: {fileID: 8300000, guid: ad84217a15d9b654ab2162577d323826, type: 3}
   hitClip: {fileID: 8300000, guid: 2e9c279d954332445ac82329aa8e3468, type: 3}
   destroyClip: {fileID: 8300000, guid: 0c93ae909705de84b8599206e128aef6, type: 3}
+  hiddenAmbientLoopClip: {fileID: 8300000, guid: 361636822701acb4288d798d50adb422, type: 3}
 --- !u!4 &6909302553208446090 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: fed528b7d61223140961d56dccfe26f4, type: 3}
