@@ -258,7 +258,7 @@ namespace EchoesOfReality.Gameplay
             GameLoopController gameLoop,
             ref int count)
         {
-            if (candidate == null) return;
+            if (candidate == null || (candidate.IsHeld && !candidate.IsHandSummoned)) return;
 
             bool unlockedInSession = gameLoop == null || gameLoop.IsWeaponUnlocked(slotType);
             bool presentOnRackOrHand = candidate.gameObject.activeSelf || candidate.IsHandSummoned;

@@ -1543,7 +1543,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 5.0/s AUTO
+  m_text: 5,0/s AUTO
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 0}
   m_sharedMaterial: {fileID: 0}
@@ -8547,7 +8547,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: '+35% Weapon Damage
 
-    All guns: x1.00 -> x1.35'
+    All guns: x1,00 -> x1,35'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 0}
   m_sharedMaterial: {fileID: 0}
@@ -23907,7 +23907,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: '+25% Heat Limit & Cool
 
-    Cooling: x1.00 -> x1.25'
+    Cooling: x1,00 -> x1,25'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 0}
   m_sharedMaterial: {fileID: 0}
@@ -24792,7 +24792,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: '+0.25m Echo Scan Range
 
-    Radius: 3.00m -> 3.25m'
+    Radius: 3,00m -> 3,25m'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 0}
   m_sharedMaterial: {fileID: 0}
@@ -26053,7 +26053,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 9.1/s AUTO
+  m_text: 9,1/s AUTO
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 0}
   m_sharedMaterial: {fileID: 0}
@@ -26190,7 +26190,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 2.0/s
+  m_text: 2,0/s
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 0}
   m_sharedMaterial: {fileID: 0}
@@ -26587,7 +26587,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 2.1/s
+  m_text: 2,1/s
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 0}
   m_sharedMaterial: {fileID: 0}

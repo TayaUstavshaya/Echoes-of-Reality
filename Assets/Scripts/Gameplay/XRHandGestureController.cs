@@ -5,13 +5,13 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using UnityEngine.XR.Hands;
 using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 namespace EchoesOfReality.Gameplay
 {
     /// <summary>
-    /// Drives Oculus hand models, XRI controller poses, bare-hand pinch/fist UI &amp; proximity grabbing,
-    /// left-hand open-palm scan pulse, left-hand middle-pinch/peace pause, and right-hand finger-gun
-    /// summoning of owned rack blasters with upright grip alignment and clean pinch firing.
+    /// Drives tracked hand models, hand grabbing and activation, UI pinch, and combat gestures.
     /// </summary>
     public sealed class XRHandGestureController : MonoBehaviour
     {
@@ -43,14 +43,30 @@ namespace EchoesOfReality.Gameplay
         [SerializeField] private float handLostGraceSeconds = 0.45f;
 
         private const float UiClickDebounceSeconds = 0.22f;
-        private const float ProximityGrabRadius = 0.13f;
+        private const float ProximityGrabRadius = 0.18f;
+
+        private enum IndexTriggerState { Unarmed, Ready, Pressed }
+
+        private sealed class HandInteractionState
+        {
+            public bool GripClosed;
+            public bool Pinching;
+            public float NextUiClickTime;
+            public Slider ActiveSlider;
+            public XRGrabInteractable HeldItem;
+            public IndexTriggerState Trigger;
+            public float NextAutoFireTime;
+        }
 
         private static readonly List<XRHandSubsystem> s_Subsystems = new List<XRHandSubsystem>(2);
         private static readonly Quaternion RightHandModelInverseOffset = Quaternion.Euler(0f, 0f, 90f);
         private static readonly Quaternion LeftHandModelInverseOffset = Quaternion.Euler(0f, 0f, -90f);
 
         private readonly HandGestureRecognizer _recognizer = new HandGestureRecognizer();
-        private readonly Collider[] _proximityGrabBuffer = new Collider[16];
+        private readonly Collider[] _proximityGrabBuffer = new Collider[32];
+        private readonly HandInteractionState _leftInteraction = new HandInteractionState();
+        private readonly HandInteractionState _rightInteraction = new HandInteractionState();
+        private readonly ActivateEventArgs _activateArgs = new ActivateEventArgs();
         private XRHandSubsystem _handSubsystem;
         private bool _subscribedToSubsystem;
         private float _nextSubsystemLookupTime;
@@ -63,16 +79,6 @@ namespace EchoesOfReality.Gameplay
         private bool _rightTrackingOverridden;
         private float _leftLostTimer;
         private float _rightLostTimer;
-        private bool _leftPinching;
-        private bool _rightPinching;
-        private bool _leftFist;
-        private bool _rightFist;
-        private float _leftNextUiClickTime;
-        private float _rightNextUiClickTime;
-        private UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable _leftManualGrabbed;
-        private UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable _rightManualGrabbed;
-        private Slider _leftActiveSlider;
-        private Slider _rightActiveSlider;
 
         private float _leftPalmTimer;
         private bool _leftPalmLatched;
@@ -83,7 +89,6 @@ namespace EchoesOfReality.Gameplay
         private bool _fingerGunLatched;
         private float _nextSummonTime;
         private float _rightDismissTimer;
-        private float _nextAutoFireTime;
 
         private void Awake()
         {
@@ -166,8 +171,8 @@ namespace EchoesOfReality.Gameplay
                 gameLoopController.OnStateChanged -= HandleGameStateChanged;
             }
 
-            ReleaseManualGrab(leftRayInteractor, ref _leftManualGrabbed);
-            ReleaseManualGrab(rightRayInteractor, ref _rightManualGrabbed);
+            ReleaseHandGrab(leftRayInteractor, _leftInteraction);
+            ReleaseHandGrab(rightRayInteractor, _rightInteraction);
             RestoreControllerTracking(leftController, leftHandAnimator, ref _leftTrackingOverridden);
             RestoreControllerTracking(rightController, rightHandAnimator, ref _rightTrackingOverridden);
             weaponRack?.DismissHandSummonedWeapon(gameLoopController);
@@ -176,13 +181,9 @@ namespace EchoesOfReality.Gameplay
 
         private void Update()
         {
-            if (!EnsureRunningSubsystem())
-            {
-                return;
-            }
-
-            XRHand leftHand = _handSubsystem.leftHand;
-            XRHand rightHand = _handSubsystem.rightHand;
+            bool handsAvailable = EnsureRunningSubsystem();
+            XRHand leftHand = handsAvailable ? _handSubsystem.leftHand : default;
+            XRHand rightHand = handsAvailable ? _handSubsystem.rightHand : default;
 
             UpdateControllerHandPose(
                 leftHand,
@@ -200,23 +201,12 @@ namespace EchoesOfReality.Gameplay
                 ref _rightTrackingOverridden,
                 ref _rightLostTimer);
 
-            ProcessPinchUIAndGrab(
-                leftHand,
-                leftController,
-                leftRayInteractor,
-                blockGrabAndWorldClick: false,
-                ref _leftPinching,
-                ref _leftFist,
-                ref _leftNextUiClickTime,
-                ref _leftManualGrabbed,
-                ref _leftActiveSlider,
-                out _,
-                out _);
+            ProcessHandInteraction(leftHand, leftController, leftRayInteractor, _leftInteraction,
+                _recognizer.GetIndexFingerPose(leftHand), _leftTrackingOverridden, handOccupied: false);
 
-            bool leftGrabbing = _leftManualGrabbed != null ||
-                                (leftRayInteractor != null && leftRayInteractor.hasSelection);
-            ProcessLeftHandScanGesture(leftHand, leftGrabbing);
-            ProcessLeftHandPauseGesture(leftHand, leftGrabbing);
+            bool leftBusy = _leftInteraction.GripClosed || (leftRayInteractor != null && leftRayInteractor.hasSelection);
+            ProcessLeftHandScanGesture(leftHand, leftBusy);
+            ProcessLeftHandPauseGesture(leftHand, leftBusy);
             ProcessRightHandGestures(rightHand);
         }
 
@@ -224,8 +214,8 @@ namespace EchoesOfReality.Gameplay
         {
             if (state == GameState.ShopPhase)
             {
-                _leftNextUiClickTime = Time.unscaledTime + 1.0f;
-                _rightNextUiClickTime = Time.unscaledTime + 1.0f;
+                _leftInteraction.NextUiClickTime = Time.unscaledTime + 1.0f;
+                _rightInteraction.NextUiClickTime = Time.unscaledTime + 1.0f;
             }
 
             if (state == GameState.ShopPhase || state == GameState.RoundEnd)
@@ -432,107 +422,144 @@ namespace EchoesOfReality.Gameplay
             }
         }
 
-        private void ProcessPinchUIAndGrab(
+        private bool ProcessHandInteraction(
             XRHand hand,
             ActionBasedController controller,
-            UnityEngine.XR.Interaction.Toolkit.Interactors.XRRayInteractor rayInteractor,
-            bool blockGrabAndWorldClick,
-            ref bool isPinching,
-            ref bool isFist,
-            ref float nextUiClickTime,
-            ref UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable manualGrabbed,
-            ref Slider activeSlider,
-            out bool pinchDown,
-            out bool hoveringUi)
+            XRRayInteractor rayInteractor,
+            HandInteractionState input,
+            IndexFingerPose indexPose,
+            bool trackingGraceActive,
+            bool handOccupied)
         {
-            hoveringUi = false;
-            pinchDown = false;
-
             if (!hand.isTracked)
             {
-                isPinching = false;
-                isFist = false;
-                activeSlider = null;
-                ReleaseManualGrab(rayInteractor, ref manualGrabbed);
-                return;
+                input.Pinching = false;
+                input.ActiveSlider = null;
+                input.Trigger = IndexTriggerState.Unarmed;
+                if (!trackingGraceActive)
+                {
+                    input.GripClosed = false;
+                    ReleaseHandGrab(rayInteractor, input);
+                }
+                return false;
             }
 
-            bool wasPinching = isPinching;
-            isPinching = _recognizer.IsIndexPinch(hand, isPinching);
-            pinchDown = isPinching && !wasPinching;
+            RaycastResult uiHit = default;
+            bool hoveringUi = rayInteractor != null &&
+                              rayInteractor.TryGetCurrentUIRaycastResult(out uiHit) &&
+                              uiHit.gameObject != null;
+            bool wasPinching = input.Pinching;
+            input.Pinching = _recognizer.IsIndexPinch(hand, wasPinching);
+            if (!input.Pinching) input.ActiveSlider = null;
 
-            bool nativeSelected = rayInteractor != null && rayInteractor.hasSelection && manualGrabbed == null;
+            bool wasClosed = input.GripClosed;
+            input.GripClosed = _recognizer.IsGripClosed(hand, wasClosed);
 
-            if (rayInteractor != null &&
-                rayInteractor.TryGetCurrentUIRaycastResult(out RaycastResult uiHit) &&
-                uiHit.gameObject != null)
+            if (input.HeldItem != null && rayInteractor != null && rayInteractor.IsSelecting(input.HeldItem))
             {
-                hoveringUi = true;
-                if (pinchDown && Time.unscaledTime >= nextUiClickTime)
+                if (input.GripClosed)
                 {
-                    nextUiClickTime = Time.unscaledTime + UiClickDebounceSeconds;
-                    Slider slider = uiHit.gameObject.GetComponentInParent<Slider>();
-                    if (slider != null && slider.IsInteractable())
-                    {
-                        activeSlider = slider;
-                        UpdateSliderFromWorldPoint(activeSlider, uiHit.worldPosition);
-                    }
-                    else
-                    {
-                        ExecuteUiClick(uiHit);
-                    }
+                    ActivateHeldItem(rayInteractor, input, indexPose);
                 }
-                else if (isPinching && activeSlider != null)
+                else
                 {
-                    UpdateSliderFromWorldPoint(activeSlider, uiHit.worldPosition);
+                    ReleaseHandGrab(rayInteractor, input);
                 }
+                return hoveringUi;
             }
 
-            bool wasFist = isFist;
-            isFist = ((!hoveringUi && !blockGrabAndWorldClick) || wasFist) && _recognizer.IsFist(hand);
-            bool fistDown = isFist && !wasFist;
-
-            if (!isPinching)
+            input.HeldItem = null;
+            if (handOccupied || rayInteractor == null || rayInteractor.hasSelection)
             {
-                activeSlider = null;
+                return hoveringUi;
             }
 
-            if (!isPinching && !isFist)
+            input.Trigger = IndexTriggerState.Unarmed;
+            if (input.GripClosed && !wasClosed && indexPose == IndexFingerPose.Extended &&
+                TryGrabItem(hand, controller, rayInteractor, input, hoveringUi))
             {
-                ReleaseManualGrab(rayInteractor, ref manualGrabbed);
-                return;
+                return hoveringUi;
             }
 
-            if ((pinchDown || fistDown) &&
-                !blockGrabAndWorldClick &&
-                !hoveringUi &&
-                !nativeSelected &&
-                activeSlider == null &&
-                manualGrabbed == null &&
-                rayInteractor != null &&
-                rayInteractor.interactionManager != null)
+            if (hoveringUi && !input.GripClosed)
             {
-                UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable target = FindProximityInteractable(hand, controller);
-                if (target == null &&
-                    rayInteractor.TryGetCurrent3DRaycastHit(out RaycastHit hit) &&
-                    hit.collider != null)
-                {
-                    UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable baseInteractable = hit.collider.GetComponentInParent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable>();
-                    if (IsGrabbableInteractable(baseInteractable))
-                    {
-                        target = (UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable)baseInteractable;
-                    }
-                }
+                ProcessUiPinch(input, uiHit, input.Pinching && !wasPinching);
+            }
 
-                if (target != null)
+            return hoveringUi;
+        }
+
+        private void ProcessUiPinch(HandInteractionState input, RaycastResult uiHit, bool pinchDown)
+        {
+            if (pinchDown && Time.unscaledTime >= input.NextUiClickTime)
+            {
+                input.NextUiClickTime = Time.unscaledTime + UiClickDebounceSeconds;
+                Slider slider = uiHit.gameObject.GetComponentInParent<Slider>();
+                if (slider != null && slider.IsInteractable())
                 {
-                    rayInteractor.interactionManager.SelectEnter((UnityEngine.XR.Interaction.Toolkit.Interactors.IXRSelectInteractor)rayInteractor, target);
-                    manualGrabbed = target;
+                    input.ActiveSlider = slider;
+                    UpdateSliderFromWorldPoint(slider, uiHit.worldPosition);
                 }
+                else
+                {
+                    ExecuteUiClick(uiHit);
+                }
+            }
+            else if (input.Pinching && input.ActiveSlider != null)
+            {
+                UpdateSliderFromWorldPoint(input.ActiveSlider, uiHit.worldPosition);
             }
         }
 
-        private UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable FindProximityInteractable(XRHand hand, ActionBasedController controller)
+        private bool TryGrabItem(
+            XRHand hand,
+            ActionBasedController controller,
+            XRRayInteractor rayInteractor,
+            HandInteractionState input,
+            bool hoveringUi)
+        {
+            var manager = rayInteractor.interactionManager;
+            if (manager == null || !rayInteractor.isActiveAndEnabled) return false;
+
+            XRGrabInteractable target = FindProximityInteractable(hand, controller, rayInteractor);
+            if (target == null && !hoveringUi &&
+                rayInteractor.TryGetCurrent3DRaycastHit(out RaycastHit hit) && hit.collider != null)
+            {
+                var aimedItem = hit.collider.GetComponentInParent<XRGrabInteractable>();
+                if (CanGrab(rayInteractor, aimedItem)) target = aimedItem;
+            }
+
+            if (target == null) return false;
+
+            // Force Grab lets movable items snap to the palm while racks and panels retain their constrained movement.
+            bool magnetize = target.GetComponent<UprightSmoothGrabTransformer>() == null;
+            bool previousForceGrab = rayInteractor.useForceGrab;
+            try
+            {
+                rayInteractor.useForceGrab = magnetize || previousForceGrab;
+                manager.SelectEnter((IXRSelectInteractor)rayInteractor, target);
+            }
+            finally
+            {
+                rayInteractor.useForceGrab = previousForceGrab;
+            }
+
+            if (!rayInteractor.IsSelecting(target)) return false;
+
+            if (magnetize)
+            {
+                GrabAttachSnap.Resolve(rayInteractor, target, out Transform rayAttach, out Transform handAttach);
+                GrabAttachSnap.Apply(rayAttach, handAttach);
+            }
+
+            input.HeldItem = target;
+            input.ActiveSlider = null;
+            input.Trigger = IndexTriggerState.Ready;
+            return true;
+        }
+
+        private XRGrabInteractable FindProximityInteractable(
+            XRHand hand, ActionBasedController controller, XRRayInteractor rayInteractor)
         {
             Vector3 palmWorldPos;
             if (_recognizer.TryGetPalmPose(hand, out Pose palmPose))
@@ -551,23 +578,21 @@ namespace EchoesOfReality.Gameplay
             }
 
             int hitCount = Physics.OverlapSphereNonAlloc(
-                palmWorldPos,
-                ProximityGrabRadius,
-                _proximityGrabBuffer,
-                ~0,
-                QueryTriggerInteraction.Collide);
+                palmWorldPos, ProximityGrabRadius, _proximityGrabBuffer, ~0, QueryTriggerInteraction.Collide);
 
-            UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable bestTarget = null;
+            XRGrabInteractable bestTarget = null;
             float bestScore = float.MaxValue;
-
             for (int i = 0; i < hitCount; i++)
             {
                 Collider col = _proximityGrabBuffer[i];
                 if (col == null) continue;
 
-                UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable candidate = col.GetComponentInParent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable>();
-                if (!IsGrabbableInteractable(candidate)) continue;
-                if (IsSpatialUiInteractable(candidate)) continue;
+                var candidate = col.GetComponentInParent<XRGrabInteractable>();
+                if (!CanGrab(rayInteractor, candidate) || candidate.GetComponentInChildren<Canvas>(true) != null ||
+                    candidate.GetComponentInParent<Canvas>() != null)
+                {
+                    continue;
+                }
 
                 float dist = Vector3.Distance(palmWorldPos, col.ClosestPoint(palmWorldPos));
                 bool isEquipment = candidate.GetComponent<BlasterController>() != null ||
@@ -575,31 +600,79 @@ namespace EchoesOfReality.Gameplay
                                    candidate.GetComponent<MedkitItem>() != null ||
                                    candidate.GetComponent<HandheldScanner>() != null;
                 float score = isEquipment ? dist - 0.05f : dist;
-
                 if (score < bestScore)
                 {
                     bestScore = score;
-                    bestTarget = (UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable)candidate;
+                    bestTarget = candidate;
                 }
             }
 
             return bestTarget;
         }
 
-        private static bool IsGrabbableInteractable(UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable interactable)
+        private static bool CanGrab(XRRayInteractor rayInteractor, XRGrabInteractable target)
         {
-            return interactable != null &&
-                   interactable.enabled &&
-                   interactable.gameObject.activeInHierarchy &&
-                   !interactable.isSelected &&
-                   interactable is UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable;
+            return target != null && target.isActiveAndEnabled && !target.isSelected &&
+                   rayInteractor.interactionManager.IsSelectPossible(rayInteractor, target);
         }
 
-        private static bool IsSpatialUiInteractable(UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable interactable)
+        private static bool UpdateIndexTrigger(HandInteractionState input, IndexFingerPose pose)
         {
-            if (interactable == null) return false;
-            return interactable.GetComponentInChildren<Canvas>(true) != null ||
-                   interactable.GetComponentInParent<Canvas>() != null;
+            if (pose == IndexFingerPose.Untracked)
+            {
+                input.Trigger = IndexTriggerState.Unarmed;
+            }
+            else if (pose == IndexFingerPose.Extended)
+            {
+                input.Trigger = IndexTriggerState.Ready;
+            }
+            else if (pose == IndexFingerPose.Curled && input.Trigger == IndexTriggerState.Ready)
+            {
+                input.Trigger = IndexTriggerState.Pressed;
+                return true;
+            }
+
+            return false;
+        }
+
+        private void ActivateHeldItem(XRRayInteractor rayInteractor, HandInteractionState input, IndexFingerPose indexPose)
+        {
+            bool pressed = UpdateIndexTrigger(input, indexPose);
+            if (!pressed && input.Trigger != IndexTriggerState.Pressed) return;
+
+            XRGrabInteractable item = input.HeldItem;
+            if (item.TryGetComponent(out BlasterController blaster))
+            {
+                FireHeldBlaster(blaster, input, pressed);
+            }
+            else if (pressed)
+            {
+                if (item.TryGetComponent(out ImpulseGrenade grenade))
+                {
+                    grenade.ArmFromHandGesture();
+                }
+                else
+                {
+                    // Dispatch the same activation event as the controller trigger.
+                    IXRActivateInteractable activatable = item;
+                    _activateArgs.interactorObject = rayInteractor;
+                    _activateArgs.interactableObject = activatable;
+                    activatable.OnActivated(_activateArgs);
+                    _activateArgs.interactorObject = null;
+                    _activateArgs.interactableObject = null;
+                }
+            }
+        }
+
+        private void FireHeldBlaster(BlasterController blaster, HandInteractionState input, bool pressed)
+        {
+            bool automatic = blaster.WeaponType == WeaponType.RapidRepeater || blaster.WeaponType == WeaponType.StasisBeam;
+            if (!blaster.IsOverheated && (pressed || (automatic && input.Trigger == IndexTriggerState.Pressed &&
+                Time.time >= input.NextAutoFireTime)))
+            {
+                blaster.FireRaycast();
+                input.NextAutoFireTime = Time.time + autoFireMinInterval;
+            }
         }
 
         private void ExecuteUiClick(RaycastResult uiHit)
@@ -633,18 +706,16 @@ namespace EchoesOfReality.Gameplay
             slider.normalizedValue = Mathf.Clamp01(normalized);
         }
 
-        private static void ReleaseManualGrab(UnityEngine.XR.Interaction.Toolkit.Interactors.XRRayInteractor rayInteractor, ref UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable manualGrabbed)
+        private static void ReleaseHandGrab(XRRayInteractor rayInteractor, HandInteractionState input)
         {
-            if (manualGrabbed == null) return;
-
-            if (rayInteractor != null &&
-                rayInteractor.interactionManager != null &&
-                rayInteractor.IsSelecting(manualGrabbed))
+            XRGrabInteractable item = input.HeldItem;
+            input.HeldItem = null;
+            input.Trigger = IndexTriggerState.Unarmed;
+            if (item != null && rayInteractor != null && rayInteractor.interactionManager != null &&
+                rayInteractor.IsSelecting(item))
             {
-                rayInteractor.interactionManager.SelectExit((UnityEngine.XR.Interaction.Toolkit.Interactors.IXRSelectInteractor)rayInteractor, manualGrabbed);
+                rayInteractor.interactionManager.SelectExit((IXRSelectInteractor)rayInteractor, item);
             }
-
-            manualGrabbed = null;
         }
 
         private void ProcessLeftHandScanGesture(XRHand leftHand, bool isGrabbing)
@@ -701,26 +772,17 @@ namespace EchoesOfReality.Gameplay
 
         private void ProcessRightHandGestures(XRHand rightHand)
         {
-            bool holdingBefore = weaponRack != null && weaponRack.HandSummonedWeapon != null;
-            ProcessPinchUIAndGrab(
-                rightHand,
-                rightController,
-                rightRayInteractor,
-                blockGrabAndWorldClick: holdingBefore,
-                ref _rightPinching,
-                ref _rightFist,
-                ref _rightNextUiClickTime,
-                ref _rightManualGrabbed,
-                ref _rightActiveSlider,
-                out bool rightPinchDown,
-                out bool hoveringUi);
+            BlasterController previouslySummoned = weaponRack != null ? weaponRack.HandSummonedWeapon : null;
+            IndexFingerPose indexPose = _recognizer.GetIndexFingerPose(rightHand);
+            bool hoveringUi = ProcessHandInteraction(rightHand, rightController, rightRayInteractor, _rightInteraction,
+                indexPose, _rightTrackingOverridden, handOccupied: previouslySummoned != null);
 
             if (!rightHand.isTracked)
             {
                 _fingerGunTimer = 0f;
                 _fingerGunLatched = false;
                 _rightDismissTimer = 0f;
-                if (holdingBefore && !_rightTrackingOverridden)
+                if (previouslySummoned != null && !_rightTrackingOverridden)
                 {
                     weaponRack.DismissHandSummonedWeapon(gameLoopController);
                 }
@@ -730,7 +792,9 @@ namespace EchoesOfReality.Gameplay
             GameState state = gameLoopController != null ? gameLoopController.CurrentState : GameState.MainMenu;
             bool canSummonState = state == GameState.ActiveWave || state == GameState.MainMenu;
 
-            if (canSummonState && !hoveringUi && Time.time >= _nextSummonTime && _recognizer.IsFingerGun(rightHand))
+            if (canSummonState && !hoveringUi && !_rightInteraction.GripClosed &&
+                (rightRayInteractor == null || !rightRayInteractor.hasSelection) &&
+                Time.time >= _nextSummonTime && _recognizer.IsPeaceSign(rightHand))
             {
                 _fingerGunTimer += Time.unscaledDeltaTime;
                 if (_fingerGunTimer >= fingerGunHoldSeconds && !_fingerGunLatched)
@@ -738,7 +802,6 @@ namespace EchoesOfReality.Gameplay
                     _fingerGunLatched = true;
                     _nextSummonTime = Time.time + summonCooldownSeconds;
 
-                    ReleaseManualGrab(rightRayInteractor, ref _rightManualGrabbed);
                     BlasterController summoned = weaponRack?.SummonRandomWeaponToHand(_rightHandWeaponMount, gameLoopController);
                     if (summoned != null)
                     {
@@ -767,21 +830,12 @@ namespace EchoesOfReality.Gameplay
                 return;
             }
 
-            if (!hoveringUi && !heldSummoned.IsOverheated)
+            if (heldSummoned != previouslySummoned)
             {
-                bool isAutoWeapon = heldSummoned.WeaponType == WeaponType.RapidRepeater ||
-                                    heldSummoned.WeaponType == WeaponType.StasisBeam;
-                if (rightPinchDown)
-                {
-                    heldSummoned.FireRaycast();
-                    _nextAutoFireTime = Time.time + autoFireMinInterval;
-                }
-                else if (isAutoWeapon && _rightPinching && Time.time >= _nextAutoFireTime)
-                {
-                    heldSummoned.FireRaycast();
-                    _nextAutoFireTime = Time.time + autoFireMinInterval;
-                }
+                _rightInteraction.Trigger = IndexTriggerState.Unarmed;
             }
+            bool pressed = UpdateIndexTrigger(_rightInteraction, indexPose);
+            FireHeldBlaster(heldSummoned, _rightInteraction, pressed);
 
             if (_recognizer.IsOpenPalm(rightHand))
             {
@@ -840,14 +894,14 @@ namespace EchoesOfReality.Gameplay
             _fingerGunTimer = 0f;
             _fingerGunLatched = false;
             _rightDismissTimer = 0f;
-            _leftPinching = false;
-            _rightPinching = false;
-            _leftFist = false;
-            _rightFist = false;
+            _leftInteraction.Pinching = false;
+            _rightInteraction.Pinching = false;
+            _leftInteraction.GripClosed = false;
+            _rightInteraction.GripClosed = false;
+            _leftInteraction.ActiveSlider = null;
+            _rightInteraction.ActiveSlider = null;
             _leftLostTimer = 0f;
             _rightLostTimer = 0f;
-            _leftActiveSlider = null;
-            _rightActiveSlider = null;
         }
     }
 }

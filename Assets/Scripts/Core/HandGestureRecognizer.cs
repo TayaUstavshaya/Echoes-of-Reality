@@ -20,9 +20,15 @@ namespace EchoesOfReality.Core
         }
     }
 
-    /// <summary>
-    /// Pure C# zero-GC recognizer for bare-hand XR gestures (Index Pinch, Open Palm, Finger Gun).
-    /// </summary>
+    public enum IndexFingerPose
+    {
+        Untracked,
+        Extended,
+        Between,
+        Curled
+    }
+
+    /// <summary>Recognizes bare-hand XR gestures from tracked joints without allocating.</summary>
     public sealed class HandGestureRecognizer
     {
         private const float PinchEnterDistanceMeters = 0.032f;
@@ -142,55 +148,34 @@ namespace EchoesOfReality.Core
                    IsFingerExtendedByAngles(hand, XRHandJointID.LittleMetacarpal, XRHandJointID.LittleProximal, XRHandJointID.LittleIntermediate, XRHandJointID.LittleDistal, XRHandJointID.LittleTip, wristPos, 78f, 46f);
         }
 
-        /// <summary>
-        /// Returns true when the hand forms a finger-gun pose: index extended, ring + little curled, thumb separated.
-        /// Allows middle finger either curled (1-finger gun) or extended (2-finger gun).
-        /// </summary>
-        public bool IsFingerGun(XRHand hand)
+        /// <summary>Detects a grip from the middle, ring and little fingers with separate enter and release thresholds.</summary>
+        public bool IsGripClosed(XRHand hand, bool wasClosed)
         {
-            if (!hand.isTracked || IsIndexPinch(hand, false))
-            {
-                return false;
-            }
-
-            if (!hand.GetJoint(XRHandJointID.Wrist).TryGetPose(out Pose wristPose) ||
-                !hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out Pose thumbTip) ||
-                !hand.GetJoint(XRHandJointID.IndexTip).TryGetPose(out Pose indexTip))
-            {
-                return false;
-            }
-
-            if (Vector3.Distance(thumbTip.position, indexTip.position) < 0.040f)
+            if (!hand.isTracked || !hand.GetJoint(XRHandJointID.Wrist).TryGetPose(out Pose wristPose))
             {
                 return false;
             }
 
             Vector3 wristPos = wristPose.position;
-            return IsFingerExtendedByAngles(hand, XRHandJointID.IndexMetacarpal, XRHandJointID.IndexProximal, XRHandJointID.IndexIntermediate, XRHandJointID.IndexDistal, XRHandJointID.IndexTip, wristPos, 85f, 48f) &&
-                   IsFingerCurledByAngles(hand, XRHandJointID.RingMetacarpal, XRHandJointID.RingProximal, XRHandJointID.RingIntermediate, XRHandJointID.RingDistal, XRHandJointID.RingTip, wristPos, 92f, 48f) &&
-                   IsFingerCurledByAngles(hand, XRHandJointID.LittleMetacarpal, XRHandJointID.LittleProximal, XRHandJointID.LittleIntermediate, XRHandJointID.LittleDistal, XRHandJointID.LittleTip, wristPos, 92f, 48f);
+            float totalThreshold = wasClosed ? 68f : 90f;
+            float pipThreshold = wasClosed ? 34f : 48f;
+            return IsFingerCurledByAngles(hand, XRHandJointID.MiddleMetacarpal, XRHandJointID.MiddleProximal, XRHandJointID.MiddleIntermediate, XRHandJointID.MiddleDistal, XRHandJointID.MiddleTip, wristPos, totalThreshold, pipThreshold) &&
+                   IsFingerCurledByAngles(hand, XRHandJointID.RingMetacarpal, XRHandJointID.RingProximal, XRHandJointID.RingIntermediate, XRHandJointID.RingDistal, XRHandJointID.RingTip, wristPos, totalThreshold, pipThreshold) &&
+                   IsFingerCurledByAngles(hand, XRHandJointID.LittleMetacarpal, XRHandJointID.LittleProximal, XRHandJointID.LittleIntermediate, XRHandJointID.LittleDistal, XRHandJointID.LittleTip, wristPos, totalThreshold, pipThreshold);
         }
 
-        /// <summary>
-        /// Returns true when all four fingers (index, middle, ring, little) are curled into a closed fist.
-        /// </summary>
-        public bool IsFist(XRHand hand)
+        public IndexFingerPose GetIndexFingerPose(XRHand hand)
         {
-            if (!hand.isTracked)
+            if (!TryGetFingerTotalBend(hand, XRHandJointID.IndexMetacarpal, XRHandJointID.IndexProximal,
+                    XRHandJointID.IndexIntermediate, XRHandJointID.IndexDistal, XRHandJointID.IndexTip,
+                    out float total, out float pip))
             {
-                return false;
+                return IndexFingerPose.Untracked;
             }
 
-            if (!hand.GetJoint(XRHandJointID.Wrist).TryGetPose(out Pose wristPose))
-            {
-                return false;
-            }
-
-            Vector3 wristPos = wristPose.position;
-            return IsFingerCurledByAngles(hand, XRHandJointID.IndexMetacarpal, XRHandJointID.IndexProximal, XRHandJointID.IndexIntermediate, XRHandJointID.IndexDistal, XRHandJointID.IndexTip, wristPos, 100f, 52f) &&
-                   IsFingerCurledByAngles(hand, XRHandJointID.MiddleMetacarpal, XRHandJointID.MiddleProximal, XRHandJointID.MiddleIntermediate, XRHandJointID.MiddleDistal, XRHandJointID.MiddleTip, wristPos, 100f, 52f) &&
-                   IsFingerCurledByAngles(hand, XRHandJointID.RingMetacarpal, XRHandJointID.RingProximal, XRHandJointID.RingIntermediate, XRHandJointID.RingDistal, XRHandJointID.RingTip, wristPos, 100f, 52f) &&
-                   IsFingerCurledByAngles(hand, XRHandJointID.LittleMetacarpal, XRHandJointID.LittleProximal, XRHandJointID.LittleIntermediate, XRHandJointID.LittleDistal, XRHandJointID.LittleTip, wristPos, 100f, 52f);
+            if (total >= 90f || pip >= 43f) return IndexFingerPose.Curled;
+            if (total <= 64f && pip <= 31f) return IndexFingerPose.Extended;
+            return IndexFingerPose.Between;
         }
 
         /// <summary>

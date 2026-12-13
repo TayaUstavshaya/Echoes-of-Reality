@@ -143,8 +143,8 @@ namespace EchoesOfReality.UI
             else if (!_hasHitTarget)
             {
                 bannerText.text = GameLocalization.T(
-                    "STEP 2/3: SHOOT GLOWING GHOSTS! Grab Blaster OR Right Finger-Gun + Pinch",
-                    "ШАГ 2/3: СТРЕЛЯЙ ПО СВЕТЯЩИМСЯ ЦЕЛЯМ! Возьми бластер ИЛИ жест «пистолет» + щипок");
+                    "STEP 2/3: SHOOT GLOWING GHOSTS! Hold the blaster and curl your index finger or press the trigger.",
+                    "ШАГ 2/3. СТРЕЛЯЙ ПО СВЕТЯЩИМСЯ ЦЕЛЯМ! Возьми бластер и согни указательный палец или нажми триггер.");
             }
             else
             {

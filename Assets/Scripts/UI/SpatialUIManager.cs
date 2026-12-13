@@ -569,7 +569,7 @@ namespace EchoesOfReality.UI
             SetChildLabel(shopPanel, "ShopReturnMenuButton/Label", GameLocalization.T("Main Menu", "Главное меню"));
             SetChildLabel(shopPanel, "ShopGuideHint", GameLocalization.T(
                 "TIP: Grab glowing upgrade crystals on the Arsenal Stand or press BUY. Hover weapon cards to compare stats!",
-                "СОВЕТ: бери светящиеся кристаллы апгрейдов на стойке или жми КУПИТЬ. Наведи на оружие для сравнения!"));
+                "СОВЕТ: бери светящиеся кристаллы апгрейдов на стойке или жми КУПИТЬ. Наведи на пушки для сравнения!"));
 
             SetChildLabel(roundEndPanel, "RetryButton/Label", GameLocalization.T("PLAY AGAIN", "ИГРАТЬ СНОВА"));
             SetChildLabel(roundEndPanel, "RoundEndMenuButton/Label", GameLocalization.T("MAIN MENU", "ГЛАВНОЕ МЕНЮ"));
@@ -591,20 +591,20 @@ namespace EchoesOfReality.UI
                 "1. COMBAT LOOP (SCAN BEFORE YOU SHOOT!)",
                 "1. КАК СРАЖАТЬСЯ (СНАЧАЛА СКАНИРУЙ!)"));
             SetChildLabel(tutorialPanel, "SectionCombat/Body", GameLocalization.T(
-                "Hidden phantoms are immune and whisper nearby. Pulse SCAN (Left Trigger / Handheld Scanner / Open Palm) to reveal them, then shoot with Right Trigger or Pinch. Dodge or shoot incoming red enemy orbs!",
-                "Скрытые призраки неуязвимы и выдают себя тихим звуком. Используй СКАН (левый триггер / сканер / открытая ладонь), чтобы проявить их, затем стреляй! Уклоняйся или сбивай красные снаряды."));
+                "Scan with the left trigger, handheld scanner or open left palm. Once the phantoms glow, shoot with the trigger or curl your index finger. Dodge or shoot incoming red orbs!",
+                "Скрытые призраки неуязвимы и тихо фонят рядом. Используй СКАН (левый триггер / сканер / открытая ладонь), чтобы проявить их, затем стреляй! Уклоняйся или сбивай красные снаряды."));
             SetChildLabel(tutorialPanel, "SectionGestures/Title", GameLocalization.T(
                 "2. HAND TRACKING GESTURES",
                 "2. ЖЕСТЫ ТРЕКИНГА РУК"));
             SetChildLabel(tutorialPanel, "SectionGestures/Body", GameLocalization.T(
-                "Left Open Palm: Echo Scan  |  Left Middle Pinch or Peace (V): Pause\nRight Finger-Gun: Summon/Swap Owned Gun  |  Right Open Palm (0.5s): Dismiss Gun\nRight Index Pinch: Fire (hold = auto)  |  Any Pinch / Fist: UI Click & Grab Items",
-                "Левая ладонь: Эхо-скан  |  Левая средний щипок или знак V: Пауза\nПравая «пистолет»: Взять/сменить купл. оружие  |  Правая ладонь (0.5с): Убрать оружие\nПравый щипок указат.: Огонь (зажать = авто)  |  Щипок / кулак: UI и хват предметов"));
+                "Curl middle, ring and little fingers to grab. Keep the index straight until you want to use the item. Open your grip to release.\nPinch to click menus. V sign: left pauses, right summons a gun. Open palm: left scans, right dismisses the summoned gun.",
+                "Согни средний, безымянный и мизинец для хвата. Согни указательный, чтобы использовать предмет. Раскрой хват, чтобы отпустить.\nЩипок — меню. Жест V левой рукой — пауза, правой — вызов оружия. Открытая ладонь слева сканирует, справа убирает вызванное оружие."));
             SetChildLabel(tutorialPanel, "SectionArsenal/Title", GameLocalization.T(
                 "3. ARSENAL STAND, MEDKIT & GRENADE",
                 "3. АРСЕНАЛ, АПТЕЧКА И ГРАНАТА"));
             SetChildLabel(tutorialPanel, "SectionArsenal/Body", GameLocalization.T(
-                "Between waves, grab weapons or glowing Upgrade Crystals on the Arsenal Stand to boost Damage, Fire Rate, Health, Scan Radius & Cooling. Hold Green Medkit to chest (+50 HP). Throw Grenade to blast groups.",
-                "Между волнами покупай оружие и кристаллы улучшений на стойке (Урон, Скорострельность, HP, Скан и Охлаждение). Зелёную аптечку поднеси к груди (+50 HP), гранату брось во врагов."));
+                "Buy weapons and upgrades between waves. Use the medkit to restore 50 HP. With hand tracking, curl your index finger to arm the grenade, then open your grip to throw.",
+                "Между волнами покупай оружие и улучшения. Аптечка восстанавливает 50 HP. При игре руками согни указательный, чтобы взвести гранату, затем раскрой хват при броске."));
             SetChildLabel(tutorialPanel, "TutorialBackButton/Label", GameLocalization.T("BACK", "НАЗАД"));
         }
 

@@ -161,7 +161,7 @@ namespace EchoesOfReality.Core
 
                     float next = prog.GetDamageMultiplier(level + 1);
                     return IsRussian
-                        ? $"+35% урона оружию\nВсё оружие: x{cur:0.00} -> x{next:0.00}"
+                        ? $"+35% урона оружию\nВсе пушки: x{cur:0.00} -> x{next:0.00}"
                         : $"+35% Weapon Damage\nAll guns: x{cur:0.00} -> x{next:0.00}";
                 }
                 case UpgradeType.Cooldown:

@@ -183,7 +183,7 @@ namespace EchoesOfReality.Gameplay
 
         private void OnCollisionEnter(Collision collision)
         {
-            if (!_isArmed || _detonated)
+            if (!_isArmed || _isHeld || _detonated)
             {
                 return;
             }
@@ -372,14 +372,28 @@ namespace EchoesOfReality.Gameplay
             if (_suppressDetachPhysics || _detonated) return;
 
             transform.SetParent(null, true);
-            _isArmed = true;
             _bounceCount = 0;
 
             if (gameObject.activeInHierarchy)
             {
+                StartFuse();
                 StartCoroutine(EnableThrowPhysicsNextFrame());
-                _fuseRoutine = StartCoroutine(FuseRoutine());
             }
+        }
+
+        internal void ArmFromHandGesture()
+        {
+            if (_isHeld && !_detonated && gameObject.activeInHierarchy)
+            {
+                StartFuse();
+            }
+        }
+
+        private void StartFuse()
+        {
+            if (_isArmed) return;
+            _isArmed = true;
+            _fuseRoutine = StartCoroutine(FuseRoutine());
         }
 
         private IEnumerator EnableThrowPhysicsNextFrame()
@@ -410,6 +424,12 @@ namespace EchoesOfReality.Gameplay
             if (_detonated) return;
             _detonated = true;
             _isArmed = false;
+
+            if (_isHeld && _grabInteractable != null && _grabInteractable.isSelected &&
+                _grabInteractable.interactionManager != null)
+            {
+                _grabInteractable.interactionManager.SelectExit(_grabInteractable.firstInteractorSelecting, _grabInteractable);
+            }
 
             if (_fuseRoutine != null)
             {

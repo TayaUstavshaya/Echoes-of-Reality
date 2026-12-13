@@ -81,7 +81,7 @@ build GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o: CXX_COMPILER__game_
   DEFINES = -DEXTERNAL_GAME_ACTIVITY_CODE -Dgame_EXPORTS
   DEP_FILE = GameActivity\CMakeFiles\game.dir\UGAApplication.cpp.o.d
   FLAGS = -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__BIONIC_NO_PAGE_SIZE_MACRO -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -Wall -Wextra -pedantic -Werror -O2 -g -DNDEBUG -fPIC
-  INCLUDES = -ID:/Projects/UnityProjects/Echoes-of-Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/GameActivity -isystem D:/Info/Codex/2026-12-12/new-chat-2/work/g/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/include
+  INCLUDES = -ID:/Projects/UnityProjects/Echoes-of-Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/GameActivity -isystem C:/Users/ernan/.gradle/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/include
   OBJECT_DIR = GameActivity\CMakeFiles\game.dir
   OBJECT_FILE_DIR = GameActivity\CMakeFiles\game.dir
 
@@ -89,7 +89,7 @@ build GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o: CXX_COMPILER__gam
   DEFINES = -DEXTERNAL_GAME_ACTIVITY_CODE -Dgame_EXPORTS
   DEP_FILE = GameActivity\CMakeFiles\game.dir\UGAConfiguration.cpp.o.d
   FLAGS = -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__BIONIC_NO_PAGE_SIZE_MACRO -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -Wall -Wextra -pedantic -Werror -O2 -g -DNDEBUG -fPIC
-  INCLUDES = -ID:/Projects/UnityProjects/Echoes-of-Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/GameActivity -isystem D:/Info/Codex/2026-12-12/new-chat-2/work/g/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/include
+  INCLUDES = -ID:/Projects/UnityProjects/Echoes-of-Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/GameActivity -isystem C:/Users/ernan/.gradle/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/include
   OBJECT_DIR = GameActivity\CMakeFiles\game.dir
   OBJECT_FILE_DIR = GameActivity\CMakeFiles\game.dir
 
@@ -97,7 +97,7 @@ build GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o: CXX_COMPILER__game_RelWit
   DEFINES = -DEXTERNAL_GAME_ACTIVITY_CODE -Dgame_EXPORTS
   DEP_FILE = GameActivity\CMakeFiles\game.dir\UGADebug.cpp.o.d
   FLAGS = -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__BIONIC_NO_PAGE_SIZE_MACRO -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -Wall -Wextra -pedantic -Werror -O2 -g -DNDEBUG -fPIC
-  INCLUDES = -ID:/Projects/UnityProjects/Echoes-of-Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/GameActivity -isystem D:/Info/Codex/2026-12-12/new-chat-2/work/g/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/include
+  INCLUDES = -ID:/Projects/UnityProjects/Echoes-of-Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/GameActivity -isystem C:/Users/ernan/.gradle/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/include
   OBJECT_DIR = GameActivity\CMakeFiles\game.dir
   OBJECT_FILE_DIR = GameActivity\CMakeFiles\game.dir
 
@@ -105,7 +105,7 @@ build GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o: CXX_COMPILER__game_RelWit
   DEFINES = -DEXTERNAL_GAME_ACTIVITY_CODE -Dgame_EXPORTS
   DEP_FILE = GameActivity\CMakeFiles\game.dir\UGAEntry.cpp.o.d
   FLAGS = -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__BIONIC_NO_PAGE_SIZE_MACRO -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -Wall -Wextra -pedantic -Werror -O2 -g -DNDEBUG -fPIC
-  INCLUDES = -ID:/Projects/UnityProjects/Echoes-of-Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/GameActivity -isystem D:/Info/Codex/2026-12-12/new-chat-2/work/g/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/include
+  INCLUDES = -ID:/Projects/UnityProjects/Echoes-of-Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/GameActivity -isystem C:/Users/ernan/.gradle/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/include
   OBJECT_DIR = GameActivity\CMakeFiles\game.dir
   OBJECT_FILE_DIR = GameActivity\CMakeFiles\game.dir
 
@@ -113,7 +113,7 @@ build GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o: CXX_COMPILER__game_RelWit
   DEFINES = -DEXTERNAL_GAME_ACTIVITY_CODE -Dgame_EXPORTS
   DEP_FILE = GameActivity\CMakeFiles\game.dir\UGAInput.cpp.o.d
   FLAGS = -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__BIONIC_NO_PAGE_SIZE_MACRO -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -Wall -Wextra -pedantic -Werror -O2 -g -DNDEBUG -fPIC
-  INCLUDES = -ID:/Projects/UnityProjects/Echoes-of-Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/GameActivity -isystem D:/Info/Codex/2026-12-12/new-chat-2/work/g/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/include
+  INCLUDES = -ID:/Projects/UnityProjects/Echoes-of-Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/GameActivity -isystem C:/Users/ernan/.gradle/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/include
   OBJECT_DIR = GameActivity\CMakeFiles\game.dir
   OBJECT_FILE_DIR = GameActivity\CMakeFiles\game.dir
 
@@ -121,7 +121,7 @@ build GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o: CXX_COMPILER__gam
   DEFINES = -DEXTERNAL_GAME_ACTIVITY_CODE -Dgame_EXPORTS
   DEP_FILE = GameActivity\CMakeFiles\game.dir\UGAInputKeyEvent.cpp.o.d
   FLAGS = -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__BIONIC_NO_PAGE_SIZE_MACRO -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -Wall -Wextra -pedantic -Werror -O2 -g -DNDEBUG -fPIC
-  INCLUDES = -ID:/Projects/UnityProjects/Echoes-of-Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/GameActivity -isystem D:/Info/Codex/2026-12-12/new-chat-2/work/g/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/include
+  INCLUDES = -ID:/Projects/UnityProjects/Echoes-of-Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/GameActivity -isystem C:/Users/ernan/.gradle/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/include
   OBJECT_DIR = GameActivity\CMakeFiles\game.dir
   OBJECT_FILE_DIR = GameActivity\CMakeFiles\game.dir
 
@@ -129,7 +129,7 @@ build GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o: CXX_COMPILER__
   DEFINES = -DEXTERNAL_GAME_ACTIVITY_CODE -Dgame_EXPORTS
   DEP_FILE = GameActivity\CMakeFiles\game.dir\UGAInputMotionEvent.cpp.o.d
   FLAGS = -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__BIONIC_NO_PAGE_SIZE_MACRO -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -Wall -Wextra -pedantic -Werror -O2 -g -DNDEBUG -fPIC
-  INCLUDES = -ID:/Projects/UnityProjects/Echoes-of-Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/GameActivity -isystem D:/Info/Codex/2026-12-12/new-chat-2/work/g/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/include
+  INCLUDES = -ID:/Projects/UnityProjects/Echoes-of-Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/GameActivity -isystem C:/Users/ernan/.gradle/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/include
   OBJECT_DIR = GameActivity\CMakeFiles\game.dir
   OBJECT_FILE_DIR = GameActivity\CMakeFiles\game.dir
 
@@ -137,7 +137,7 @@ build GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o: CXX_COMPILER__game
   DEFINES = -DEXTERNAL_GAME_ACTIVITY_CODE -Dgame_EXPORTS
   DEP_FILE = GameActivity\CMakeFiles\game.dir\UGASoftKeyboard.cpp.o.d
   FLAGS = -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__BIONIC_NO_PAGE_SIZE_MACRO -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -Wall -Wextra -pedantic -Werror -O2 -g -DNDEBUG -fPIC
-  INCLUDES = -ID:/Projects/UnityProjects/Echoes-of-Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/GameActivity -isystem D:/Info/Codex/2026-12-12/new-chat-2/work/g/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/include
+  INCLUDES = -ID:/Projects/UnityProjects/Echoes-of-Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/GameActivity -isystem C:/Users/ernan/.gradle/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/include
   OBJECT_DIR = GameActivity\CMakeFiles\game.dir
   OBJECT_FILE_DIR = GameActivity\CMakeFiles\game.dir
 
@@ -149,10 +149,10 @@ build GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o: CXX_COMPILER__game
 #############################################
 # Link the shared library D:\Projects\UnityProjects\Echoes-of-Reality\Library\Bee\Android\Prj\IL2CPP\Gradle\unityLibrary\build\intermediates\cxx\RelWithDebInfo\111l166j\obj\arm64-v8a\libgame.so
 
-build D$:/Projects/UnityProjects/Echoes-of-Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/111l166j/obj/arm64-v8a/libgame.so: CXX_SHARED_LIBRARY_LINKER__game_RelWithDebInfo GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o | D$:/Info/Codex/2026-12-12/new-chat-2/work/g/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/libs/android.arm64-v8a/libgame-activity_static.a
+build D$:/Projects/UnityProjects/Echoes-of-Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/111l166j/obj/arm64-v8a/libgame.so: CXX_SHARED_LIBRARY_LINKER__game_RelWithDebInfo GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o | C$:/Users/ernan/.gradle/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/libs/android.arm64-v8a/libgame-activity_static.a
   LANGUAGE_COMPILE_FLAGS = -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D__BIONIC_NO_PAGE_SIZE_MACRO -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -Wall -Wextra -pedantic -Werror -O2 -g -DNDEBUG
   LINK_FLAGS = -Wl,-z,max-page-size=16384 -Wl,--build-id=sha1 -Wl,--no-undefined-version -Wl,--fatal-warnings -Wl,--no-undefined -Qunused-arguments  -Wl,--gc-sections
-  LINK_LIBRARIES = -landroid  D:/Info/Codex/2026-12-12/new-chat-2/work/g/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/libs/android.arm64-v8a/libgame-activity_static.a  -llog  -lc++  -latomic -lm
+  LINK_LIBRARIES = -landroid  C:/Users/ernan/.gradle/caches/9.1.0/transforms/1729aecbaee4d53c43e888c08a695309/workspace/transformed/jetified-games-activity-4.4.0/prefab/modules/game-activity_static/libs/android.arm64-v8a/libgame-activity_static.a  -llog  -lc++  -latomic -lm
   OBJECT_DIR = GameActivity\CMakeFiles\game.dir
   POST_BUILD = cd .
   PRE_LINK = cd .
