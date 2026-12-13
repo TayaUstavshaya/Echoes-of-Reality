@@ -569,7 +569,7 @@ namespace EchoesOfReality.UI
             SetChildLabel(shopPanel, "ShopReturnMenuButton/Label", GameLocalization.T("Main Menu", "Главное меню"));
             SetChildLabel(shopPanel, "ShopGuideHint", GameLocalization.T(
                 "TIP: Grab glowing upgrade crystals on the Arsenal Stand or press BUY. Hover weapon cards to compare stats!",
-                "СОВЕТ: бери светящиеся кристаллы апгрейдов на стойке или жми КУПИТЬ. Наведи на пушки для сравнения!"));
+                "СОВЕТ: бери светящиеся кристаллы апгрейдов на стойке или жми КУПИТЬ. Наведи на оружие для сравнения!"));
 
             SetChildLabel(roundEndPanel, "RetryButton/Label", GameLocalization.T("PLAY AGAIN", "ИГРАТЬ СНОВА"));
             SetChildLabel(roundEndPanel, "RoundEndMenuButton/Label", GameLocalization.T("MAIN MENU", "ГЛАВНОЕ МЕНЮ"));
@@ -592,13 +592,13 @@ namespace EchoesOfReality.UI
                 "1. КАК СРАЖАТЬСЯ (СНАЧАЛА СКАНИРУЙ!)"));
             SetChildLabel(tutorialPanel, "SectionCombat/Body", GameLocalization.T(
                 "Scan with the left trigger, handheld scanner or open left palm. Once the phantoms glow, shoot with the trigger or curl your index finger. Dodge or shoot incoming red orbs!",
-                "Скрытые призраки неуязвимы и тихо фонят рядом. Используй СКАН (левый триггер / сканер / открытая ладонь), чтобы проявить их, затем стреляй! Уклоняйся или сбивай красные снаряды."));
+                "Скрытые призраки неуязвимы и выдают себя тихим звуком. Используй СКАН (левый триггер / сканер / открытая ладонь), чтобы проявить их, затем стреляй! Уклоняйся или сбивай красные снаряды."));
             SetChildLabel(tutorialPanel, "SectionGestures/Title", GameLocalization.T(
                 "2. HAND TRACKING GESTURES",
                 "2. ЖЕСТЫ ТРЕКИНГА РУК"));
             SetChildLabel(tutorialPanel, "SectionGestures/Body", GameLocalization.T(
                 "Curl middle, ring and little fingers to grab. Keep the index straight until you want to use the item. Open your grip to release.\nPinch to click menus. V sign: left pauses, right summons a gun. Open palm: left scans, right dismisses the summoned gun.",
-                "Согни средний, безымянный и мизинец для хвата. Согни указательный, чтобы использовать предмет. Раскрой хват, чтобы отпустить.\nЩипок — меню. Жест V левой рукой — пауза, правой — вызов оружия. Открытая ладонь слева сканирует, справа убирает вызванное оружие."));
+                "Согни средний, безымянный и мизинец для хвата. Согни указательный, чтобы использовать предмет. Раскрой хват, чтобы отпустить.\nЩипок — меню. Жест V левой рукой — пауза, правой — вызвать или сменить оружие. Открытая ладонь слева сканирует, справа убирает вызванное оружие."));
             SetChildLabel(tutorialPanel, "SectionArsenal/Title", GameLocalization.T(
                 "3. ARSENAL STAND, MEDKIT & GRENADE",
                 "3. АРСЕНАЛ, АПТЕЧКА И ГРАНАТА"));
