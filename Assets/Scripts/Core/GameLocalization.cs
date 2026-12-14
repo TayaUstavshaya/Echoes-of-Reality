@@ -71,7 +71,7 @@ namespace EchoesOfReality.Core
             switch (type)
             {
                 case WeaponType.PulsePistol: return "ИМПУЛЬСНЫЙ ПИСТОЛЕТ";
-                case WeaponType.RapidRepeater: return "СКОРОСТРЕЛ";
+                case WeaponType.RapidRepeater: return "АВТОБЛАСТЕР";
                 case WeaponType.HeavyRailBlaster: return "ТЯЖЁЛЫЙ РЕЛЬСОТРОН";
                 case WeaponType.PlasmaShotgun: return "ПЛАЗМА-ДРОБОВИК";
                 case WeaponType.StasisBeam: return "СТАЗИС-ЛУЧ";
@@ -90,15 +90,15 @@ namespace EchoesOfReality.Core
             switch (type)
             {
                 case WeaponType.PulsePistol:
-                    return "Надёжный базовый пистолет: быстрое охлаждение, точен в бою.";
+                    return "Балансный пистолет: быстрое охлаждение и точность.";
                 case WeaponType.RapidRepeater:
-                    return "Автоматический зажим: высокий ДПС по группе, быстрее греется.";
+                    return "Автомат: быстрая очередь по группе, малый нагрев.";
                 case WeaponType.HeavyRailBlaster:
-                    return "Снайперский импульс: макс. разовый урон, медленный залп.";
+                    return "Рельсотрон: макс. разовый урон, дальность 28 м.";
                 case WeaponType.PlasmaShotgun:
-                    return "Веер 6 зарядов: сносит цели вблизи и щитовые ядра босса.";
+                    return "Дробовик 6x14: мощен вблизи и по щитам босса.";
                 case WeaponType.StasisBeam:
-                    return "Крио-луч контроля: замедляет призраков на 3 с, меньше урон.";
+                    return "Крио-луч: авто-огонь, замедляет врагов на 3 с.";
                 default:
                     return WeaponCatalog.Get(type).RoleSummary;
             }

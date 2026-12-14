@@ -1,0 +1,10 @@
+# ninja log v5
+7	794	8189853761660810	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	a3c3374cee14e65f
+3	822	8189853761916660	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	cbe46ef908016b30
+15	836	8189853762062936	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	525997ef06919202
+10	837	8189853762062936	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	9860ebccc02fbca4
+5	862	8189853762326738	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	d140844e9447b5a1
+12	896	8189853762668781	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	1c31c705fbee8d6f
+9	992	8189853763629368	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	a42fcd26eef6e27e
+0	1068	8189853764360973	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	176d55b3586ee82a
+1068	1124	8189853764966662	C:/Users/Ustavshaya/Desktop/Echoes of Reality/Echoes of Reality/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/1qin6v66/obj/arm64-v8a/libgame.so	340e7ae3329cf4d7

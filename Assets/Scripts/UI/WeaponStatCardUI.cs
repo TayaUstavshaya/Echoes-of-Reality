@@ -57,6 +57,32 @@ namespace EchoesOfReality.UI
             {
                 canvasGroup.alpha = idleAlpha;
             }
+
+            CleanupDuplicateLabels();
+
+            if (weaponNameText != null)
+            {
+                weaponNameText.textWrappingMode = TextWrappingModes.NoWrap;
+                weaponNameText.enableAutoSizing = true;
+                weaponNameText.fontSizeMin = 15f;
+                weaponNameText.fontSizeMax = 22f;
+            }
+
+            if (roleDescriptionText != null)
+            {
+                roleDescriptionText.fontSize = 13.5f;
+                roleDescriptionText.textWrappingMode = TextWrappingModes.Normal;
+            }
+
+            if (coolingEffectLabel != null)
+            {
+                coolingEffectLabel.textWrappingMode = TextWrappingModes.NoWrap;
+                Vector2 sz = coolingEffectLabel.rectTransform.sizeDelta;
+                if (sz.x < 118f)
+                {
+                    coolingEffectLabel.rectTransform.sizeDelta = new Vector2(118f, sz.y);
+                }
+            }
         }
 
         private void OnEnable()
@@ -216,13 +242,13 @@ namespace EchoesOfReality.UI
                 if (weaponType == WeaponType.StasisBeam)
                 {
                     coolingEffectFillBar.fillAmount = 0.90f; // 3.0s stasis slow effect
-                    if (coolingEffectLabel != null) coolingEffectLabel.text = GameLocalization.T("Effect: Slow", "Эффект: Стазис");
-                    if (coolingValueText != null) coolingValueText.text = GameLocalization.T("3.0s Slow", "3.0с замедл.");
+                    if (coolingEffectLabel != null) coolingEffectLabel.text = GameLocalization.T("Stasis", "Стазис");
+                    if (coolingValueText != null) coolingValueText.text = GameLocalization.T("3.0s Slow", "3.0с стазис");
                 }
                 else
                 {
                     coolingEffectFillBar.fillAmount = Mathf.Clamp01(1f - (def.HeatPerShot / 40f));
-                    if (coolingEffectLabel != null) coolingEffectLabel.text = GameLocalization.T("Cooling", "Охлаждение");
+                    if (coolingEffectLabel != null) coolingEffectLabel.text = GameLocalization.T("Cooling", "Охлажд.");
                     if (coolingValueText != null) coolingValueText.text = GameLocalization.GetWeaponSpecialTrait(weaponType);
                 }
             }
@@ -282,7 +308,35 @@ namespace EchoesOfReality.UI
             Transform child = transform.Find(childName);
             if (child == null) return;
             TMP_Text tmp = child.GetComponent<TMP_Text>();
-            if (tmp != null) tmp.text = labelText;
+            if (tmp != null)
+            {
+                tmp.textWrappingMode = TextWrappingModes.NoWrap;
+                tmp.text = labelText;
+            }
+        }
+
+        private void CleanupDuplicateLabels()
+        {
+            for (int i = transform.childCount - 1; i >= 0; i--)
+            {
+                Transform child = transform.GetChild(i);
+                TMP_Text childTmp = child.GetComponent<TMP_Text>();
+                switch (child.name)
+                {
+                    case "RoleDescription":
+                        if (roleDescriptionText != null && childTmp != roleDescriptionText) Destroy(child.gameObject);
+                        break;
+                    case "DamageValue":
+                        if (damageValueText != null && childTmp != damageValueText) Destroy(child.gameObject);
+                        break;
+                    case "FireRateValue":
+                        if (fireRateValueText != null && childTmp != fireRateValueText) Destroy(child.gameObject);
+                        break;
+                    case "CoolingValue":
+                        if (coolingValueText != null && childTmp != coolingValueText) Destroy(child.gameObject);
+                        break;
+                }
+            }
         }
 
         private void OnActionButtonClicked()

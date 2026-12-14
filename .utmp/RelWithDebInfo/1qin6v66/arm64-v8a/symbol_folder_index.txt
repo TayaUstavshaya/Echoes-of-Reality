@@ -1,0 +1,1 @@
+C:\Users\Ustavshaya\Desktop\Echoes of Reality\Echoes of Reality\Library\Bee\Android\Prj\IL2CPP\Gradle\unityLibrary\build\intermediates\cxx\RelWithDebInfo\1qin6v66\obj\arm64-v8a

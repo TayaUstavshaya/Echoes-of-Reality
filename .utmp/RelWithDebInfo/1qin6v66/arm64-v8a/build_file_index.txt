@@ -1,0 +1,2 @@
+C:\Users\Ustavshaya\Desktop\Echoes of Reality\Echoes of Reality\Library\Bee\Android\Prj\IL2CPP\Gradle\unityLibrary\src\main\cpp\CMakeLists.txt
+C:\Users\Ustavshaya\Desktop\Echoes of Reality\Echoes of Reality\Library\Bee\Android\Prj\IL2CPP\Gradle\unityLibrary\src\main\cpp\GameActivity\CMakeLists.txt

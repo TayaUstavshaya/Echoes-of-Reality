@@ -73,6 +73,29 @@ namespace EchoesOfReality.Gameplay
             {
                 _cameraTransform = Camera.main.transform;
             }
+
+            CleanupDuplicateDescriptionLabels();
+
+            if (descriptionText != null)
+            {
+                descriptionText.fontSize = 13f;
+                descriptionText.textWrappingMode = TextWrappingModes.Normal;
+            }
+        }
+
+        private void CleanupDuplicateDescriptionLabels()
+        {
+            if (labelBillboardRoot == null) return;
+            for (int i = labelBillboardRoot.childCount - 1; i >= 0; i--)
+            {
+                Transform child = labelBillboardRoot.GetChild(i);
+                if (child.name == "DescriptionLabel" &&
+                    descriptionText != null &&
+                    child.GetComponent<TMP_Text>() != descriptionText)
+                {
+                    Destroy(child.gameObject);
+                }
+            }
         }
 
         private void OnEnable()
