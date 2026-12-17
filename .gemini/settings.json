@@ -1,1 +1,0 @@
-{"mcpServers":{"unity-mcp":{"command":"uvx","args":["--from","git+https://github.com/justinpbarnett/unity-mcp.git#subdirectory=MCPForUnity/UnityMcpServer~/src","unity-mcp"]},"blender":{"command":"uvx","args":["blender-mcp"]}}}
